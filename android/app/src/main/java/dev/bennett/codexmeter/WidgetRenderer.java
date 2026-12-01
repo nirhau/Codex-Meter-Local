@@ -189,6 +189,8 @@ public final class WidgetRenderer {
         } else if (STYLE_BATTERY_LIST.equals(str)) {
             renderBatteryList(context, remoteViews, widgetOptions, zChooseDark, slots,
                     currentWidth(context, bundle));
+            applyBatteryFooter(context, remoteViews, zChooseDark,
+                    currentWidth(context, bundle), currentHeight(context, bundle));
         } else if (WidgetOptions.STYLE_DIALS.equals(str)) {
             renderGraphic(context, remoteViews, widgetOptions, zChooseDark, widgetStateFrom, false, i2, slots);
         } else if (WidgetOptions.STYLE_MINIMAL.equals(str)) {
@@ -644,8 +646,23 @@ public final class WidgetRenderer {
         remoteViews.setViewVisibility(R.id.secondary_label, View.GONE);
         remoteViews.setViewVisibility(R.id.primary_reset, View.GONE);
         remoteViews.setViewVisibility(R.id.secondary_reset, View.GONE);
-        remoteViews.setViewVisibility(R.id.updated_label, View.GONE);
     }
+
+    private static void applyBatteryFooter(Context context, RemoteViews views,
+            boolean dark, int width, int height) {
+        boolean visible = width >= 180 && height >= 180;
+        views.setViewVisibility(R.id.battery_footer, visible ? View.VISIBLE : View.GONE);
+        boolean signedIn = SecureTokenStore.isSignedIn(context);
+        views.setViewVisibility(R.id.refresh_button, signedIn ? View.VISIBLE : View.GONE);
+        UsageSnapshot snapshot = signedIn ? AppPreferences.loadSnapshot(context) : null;
+        long now = System.currentTimeMillis();
+        String text = snapshot != null && snapshot.fetchedAtMillis > 0
+                ? "Updated " + UsageFormat.widgetUpdatedAt(context, snapshot.fetchedAtMillis, now)
+                : signedIn ? "Waiting for update" : "Sign in for updates";
+        views.setTextViewText(R.id.updated_label, text);
+        views.setTextColor(R.id.updated_label, mutedColor(dark));
+    }
+
 
     private static String meterDescription(MeterSlot slot) {
         if (WidgetMeters.FIVE_HOUR.equals(slot.key)) return "5-hour quota";

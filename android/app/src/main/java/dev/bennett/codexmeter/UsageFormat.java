@@ -127,6 +127,16 @@ public final class UsageFormat {
         return includeTime ? day + " " + DateFormat.getTimeFormat(context).format(date) : day;
     }
 
+    static String widgetUpdatedAt(Context context, long timeMillis, long nowMillis) {
+        Calendar update = Calendar.getInstance();
+        update.setTimeInMillis(timeMillis);
+        Calendar now = Calendar.getInstance();
+        now.setTimeInMillis(nowMillis);
+        return sameDay(update, now)
+                ? DateFormat.getTimeFormat(context).format(new Date(timeMillis))
+                : widgetDateTime(context, timeMillis);
+    }
+
     public static String relative(long j, long j2) {
         long minutes = TimeUnit.MILLISECONDS.toMinutes(Math.max(0L, j - j2));
         long j3 = minutes / 1440;
