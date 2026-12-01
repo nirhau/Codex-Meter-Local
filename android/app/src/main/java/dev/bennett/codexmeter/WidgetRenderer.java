@@ -63,7 +63,8 @@ public final class WidgetRenderer {
                 WidgetOptions widgetOptionsLoadWidgetOptions = AppPreferences.loadWidgetOptions(context, i);
                 Bundle appWidgetOptions = appWidgetManager.getAppWidgetOptions(i);
                 if (Build.VERSION.SDK_INT >= 31) {
-                    remoteViewsBuildViews = buildResponsiveWidget(context, i, widgetOptionsLoadWidgetOptions);
+                    remoteViewsBuildViews = buildResponsiveWidget(context, i,
+                            widgetOptionsLoadWidgetOptions, appWidgetOptions);
                 } else {
                     remoteViewsBuildViews = buildViews(context, i, widgetOptionsLoadWidgetOptions,
                             styleForSize(context, appWidgetOptions, widgetOptionsLoadWidgetOptions),
@@ -85,8 +86,20 @@ public final class WidgetRenderer {
     }
 
     @SuppressLint({"NewApi", "UseRequiresApi"})
-    private static RemoteViews buildResponsiveWidget(Context context, int i, WidgetOptions widgetOptions) {
+    private static RemoteViews buildResponsiveWidget(Context context, int i,
+            WidgetOptions widgetOptions, Bundle hostOptions) {
         LinkedHashMap<SizeF, RemoteViews> linkedHashMap = new LinkedHashMap<>();
+        ArrayList<SizeF> hostSizes = hostOptions.getParcelableArrayList(
+                AppWidgetManager.OPTION_APPWIDGET_SIZES);
+        if (hostSizes != null && hostSizes.size() <= 8) {
+            for (SizeF size : hostSizes) {
+                if (size == null || size.getWidth() <= 0 || size.getHeight() <= 0) continue;
+                Bundle bounds = sizeBundle((int) size.getWidth(), (int) size.getHeight());
+                linkedHashMap.put(size, buildViews(context, i, widgetOptions,
+                        styleForSize(context, bounds, widgetOptions), bounds));
+            }
+            if (!linkedHashMap.isEmpty()) return new RemoteViews(linkedHashMap);
+        }
         boolean single = widgetOptions.singleMetric();
         String compactStyle = preferVisualStyle(widgetOptions, WidgetMeters.VISUAL_RINGS);
         String wideShortStyle = preferVisualStyle(widgetOptions,
@@ -106,6 +119,11 @@ public final class WidgetRenderer {
                 buildViews(context, i, widgetOptions, tallStyle,
                         sizeBundle(250, 156),
                         single ? GRAPHIC_LARGE : GRAPHIC_STANDARD));
+        for (int width : new int[]{180, 200, 230}) {
+            linkedHashMap.put(new SizeF(width, 180),
+                    buildViews(context, i, widgetOptions, tallStyle,
+                            sizeBundle(width, 180), GRAPHIC_STANDARD));
+        }
         return new RemoteViews(linkedHashMap);
     }
 
