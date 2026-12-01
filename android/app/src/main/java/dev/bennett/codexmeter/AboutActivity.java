@@ -27,11 +27,8 @@ import dev.oneuiproject.oneui.widget.RoundedLinearLayout;
 import dev.oneuiproject.oneui.utils.EdgeToEdge;
 
 public final class AboutActivity extends AppCompatActivity {
-    private static final int MENU_GITHUB = 8201;
     private static final int MENU_APP_INFO = 8202;
-    private static final int DIAGNOSTIC_TAPS = 7;
     private boolean dark;
-    private int versionTaps;
 
     @Override
     protected void onCreate(Bundle bundle) {
@@ -45,16 +42,11 @@ public final class AboutActivity extends AppCompatActivity {
         setupCollapsingContent();
         TextView version = findViewById(R.id.about_header_version);
         version.setText(getString(R.string.about_version, Ui.versionName(this)));
-        version.setOnClickListener(this::onVersionTap);
-        findViewById(R.id.about_header_icon).setOnClickListener(this::onVersionTap);
         build(findViewById(R.id.about_content));
     }
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        menu.add(Menu.NONE, MENU_GITHUB, 0, "GitHub")
-                .setIcon(R.drawable.ic_github_24)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         menu.add(Menu.NONE, MENU_APP_INFO, 1, "App info")
                 .setIcon(R.drawable.ic_oui_info_outline)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
@@ -65,11 +57,6 @@ public final class AboutActivity extends AppCompatActivity {
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
             getOnBackPressedDispatcher().onBackPressed();
-            return true;
-        }
-        if (item.getItemId() == MENU_GITHUB) {
-            startActivity(new Intent(Intent.ACTION_VIEW,
-                    Uri.parse(GitHubReleaseSource.REPOSITORY_URL)));
             return true;
         }
         if (item.getItemId() == MENU_APP_INFO) {
@@ -83,19 +70,17 @@ public final class AboutActivity extends AppCompatActivity {
         content.addView(buildAppCard());
         content.addView(sectionTitle("Credits"));
         RoundedLinearLayout credits = Ui.cardGroup(this, dark);
-        credits.addView(personRow("BenIt Buhner", "App creator and AI geek", R.drawable.benit_github_avatar, false,
-                "https://github.com/BenItBuhner"));
-        credits.addView(personRow("That Josh Guy", "App and Icon designer", R.drawable.codex_profile_avatar, true,
-                "https://tjg.gg"));
+        credits.addView(personRow("BenIt Buhner", "App creator and AI geek", R.drawable.benit_github_avatar, false));
+        credits.addView(personRow("That Josh Guy", "App and Icon designer", R.drawable.codex_profile_avatar, true));
         content.addView(credits);
 
         content.addView(sectionTitle("Dependencies"));
         RoundedLinearLayout dependencies = Ui.cardGroup(this, dark);
         CardItemView oneUi = Ui.actionRow(this, "One UI Design Library", "The library that makes this app so pretty.", R.drawable.ic_oui_theme,
-                view -> openUrl("https://github.com/tribalfs/oneui-design"));
+                null);
         dependencies.addView(oneUi);
         CardItemView openAi = Ui.actionRow(this, "OpenAI API", "This app would be pretty useless without it.", R.drawable.ic_openai_figma,
-                view -> openUrl("https://openai.com"));
+                null);
         openAi.setIconSize(Ui.dp(this, 24));
         openAi.setShowTopDivider(true);
         dependencies.addView(openAi);
@@ -117,25 +102,11 @@ public final class AboutActivity extends AppCompatActivity {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
         params.setMargins(Ui.dp(this, 20), 0, 0, 0);
         card.addView(text, params);
-        card.setOnClickListener(this::onVersionTap);
         return card;
     }
 
-    private void onVersionTap(View ignored) {
-        versionTaps++;
-        int remaining = DIAGNOSTIC_TAPS - versionTaps;
-        if (remaining <= 0) {
-            Toast.makeText(this, "Diagnostics unlocked.", Toast.LENGTH_SHORT).show();
-            startActivity(SettingsActivity.diagnosticsIntent(this));
-            versionTaps = 0;
-        } else if (remaining <= 3) {
-            Toast.makeText(this, remaining + " more tap" + (remaining == 1 ? "" : "s")
-                    + " for diagnostics.", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private CardItemView personRow(String title, String summary, int avatar, boolean divider, String url) {
-        CardItemView row = Ui.actionRow(this, title, summary, avatar, view -> openUrl(url));
+    private CardItemView personRow(String title, String summary, int avatar, boolean divider) {
+        CardItemView row = Ui.actionRow(this, title, summary, avatar, null);
         row.setIconSize(Ui.dp(this, 44));
         Ui.makeAvatar(row.getIconImageView());
         row.setShowTopDivider(divider);
@@ -192,10 +163,6 @@ public final class AboutActivity extends AppCompatActivity {
 
     private static float clamp(float value) {
         return Math.max(0f, Math.min(1f, value));
-    }
-
-    private void openUrl(String url) {
-        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
     }
 
     private TextView sectionTitle(String title) {

@@ -7,7 +7,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.bennett.codexmeter"
+        applicationId = "dev.codexmeter.local"
         minSdk = 26
         targetSdk = 36
         versionCode = 30
@@ -18,10 +18,6 @@ android {
         providers.gradleProperty("demoVersionName").orNull?.let {
             versionName = it
         }
-        val updateApiUrl = providers.gradleProperty("demoUpdateUrl").orNull
-            ?: "https://api.github.com/repos/BenItBuhner/Codex-Meter/releases?per_page=30" // pragma: allowlist secret
-        buildConfigField("String", "UPDATE_API_URL",
-            "\"${updateApiUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
     }
 
     buildFeatures {
@@ -81,7 +77,6 @@ configurations.configureEach {
 
 dependencies {
     implementation(project(":shared"))
-    implementation("com.google.android.gms:play-services-wearable:19.0.0")
     implementation("io.github.tribalfs:oneui-design:0.9.14+oneui8")
     implementation("io.github.oneuiproject:icons:1.1.0")
 }

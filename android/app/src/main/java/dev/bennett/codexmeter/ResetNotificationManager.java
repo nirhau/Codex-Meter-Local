@@ -167,7 +167,7 @@ public final class ResetNotificationManager {
             String text = "One reset credit expires "
                     + UsageFormat.absolute(context, expiresAtMillis, now) + " ("
                     + UsageFormat.relative(expiresAtMillis, now)
-                    + "). Use it before it expires.";
+                    + ").";
             if (!postResetCreditExpiry(context, notificationId,
                     "Codex reset credit expires soon", text)) {
                 return false;
@@ -389,7 +389,7 @@ public final class ResetNotificationManager {
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(onlyAlertOnce)
                 .setCategory(Notification.CATEGORY_REMINDER)
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setShowWhen(true)
                 .build();
         manager.notify(id, notification);
@@ -406,24 +406,15 @@ public final class ResetNotificationManager {
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent details = PendingIntent.getActivity(context, id, detailsIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Intent useIntent = new Intent(context, ResetCreditActivity.class)
-                .setAction("dev.bennett.codexmeter.action.USE_RESET_FROM_NOTIFICATION")
-                .putExtra(AppConstants.EXTRA_PROMPT_USE_RESET, true)
-                .putExtra(AppConstants.EXTRA_NOTIFICATION_ID, id)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent useReset = PendingIntent.getActivity(context, id + 10_000, useIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification notification = new Notification.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_reset_notification)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setContentIntent(details)
-                .addAction(new Notification.Action.Builder(R.drawable.ic_reset_notification,
-                        "Use reset", useReset).build())
                 .setAutoCancel(true)
                 .setCategory(Notification.CATEGORY_REMINDER)
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setShowWhen(true)
                 .build();
         manager.notify(id, notification);

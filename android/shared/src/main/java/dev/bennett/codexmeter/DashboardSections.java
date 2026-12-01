@@ -19,7 +19,6 @@ public final class DashboardSections {
     public static final String WEEKLY = "weekly";
     public static final String MONTHLY = "monthly";
     public static final String USAGE_CREDITS = "usage_credits";
-    public static final String USAGE_HISTORY = "usage_history";
     public static final String RESET_CREDITS = "reset_credits";
     private static final String LIMIT_PREFIX = "limit:";
 
@@ -62,7 +61,6 @@ public final class DashboardSections {
             }
         }
         order.add(USAGE_CREDITS);
-        order.add(USAGE_HISTORY);
         order.add(RESET_CREDITS);
         return order;
     }

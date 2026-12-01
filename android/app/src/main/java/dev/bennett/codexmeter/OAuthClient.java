@@ -6,7 +6,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
@@ -123,15 +122,15 @@ public final class OAuthClient {
 
     private static String post(Context context, String operation, String str, String str2,
             byte[] bArr) throws Exception {
-        HttpsURLConnection httpsURLConnection = (HttpsURLConnection) URI.create(str).toURL().openConnection();
+        HttpsURLConnection httpsURLConnection = (HttpsURLConnection) new java.net.URL(str).openConnection();
+        httpsURLConnection.setRequestMethod("POST");
         long started = SystemClock.elapsedRealtime();
         DiagnosticLog.info(context, "network", "request_started",
                 "operation", operation,
                 "method", "POST",
-                "url", DiagnosticSanitizer.safeUrl(str),
+                "url", str,
                 "request_bytes", bArr.length);
         try {
-            httpsURLConnection.setRequestMethod("POST");
             httpsURLConnection.setConnectTimeout(15000);
             httpsURLConnection.setReadTimeout(25000);
             httpsURLConnection.setDoOutput(true);

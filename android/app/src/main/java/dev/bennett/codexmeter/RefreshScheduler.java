@@ -161,7 +161,7 @@ public final class RefreshScheduler {
             DiagnosticLog.info(contextAppContext, "scheduler",
                     "reset_refresh_requested",
                     "delay_ms", jMax);
-            return submit(contextAppContext, base(contextAppContext, RESET_JOB_ID, ResetConsumeResult.RESET).setMinimumLatency(jMax).setOverrideDeadline(jMax + 300000).build());
+            return submit(contextAppContext, base(contextAppContext, RESET_JOB_ID, "reset").setMinimumLatency(jMax).setOverrideDeadline(jMax + 300000).build());
         } catch (RuntimeException e) {
             return failed(contextAppContext, e);
         }

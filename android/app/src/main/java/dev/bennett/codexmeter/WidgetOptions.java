@@ -43,7 +43,6 @@ public final class WidgetOptions {
     public static final String THEME_SYSTEM = "system";
     public static final String TAP_OPEN_APP = "open_app";
     public static final String TAP_REFRESH = "refresh";
-    public static final String TAP_USE_RESET = "use_reset";
     /** One UI 7-style discrete fill strengths when the widget background is enabled. */
     public static final int[] OPACITY_LEVELS = {36, 56, 88, 100};
     public static final int DEFAULT_OPACITY = 88;
@@ -124,7 +123,7 @@ public final class WidgetOptions {
         this.showUpdated = z3;
         this.showRefresh = z4;
         this.showResetCredits = z5;
-        this.showResetAction = z6;
+        this.showResetAction = false;
         this.showPercentSymbol = showPercentSymbol;
         this.visibleMeters = visibleMeters == null ? "" : visibleMeters.trim();
     }
@@ -232,7 +231,7 @@ public final class WidgetOptions {
     }
 
     public static String normalizeTapAction(String value) {
-        if (TAP_REFRESH.equals(value) || TAP_USE_RESET.equals(value)) {
+        if (TAP_REFRESH.equals(value)) {
             return value;
         }
         return TAP_OPEN_APP;

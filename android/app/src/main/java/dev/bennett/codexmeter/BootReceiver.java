@@ -13,15 +13,11 @@ public final class BootReceiver extends BroadcastReceiver {
             DiagnosticLog.info(context, "process", "boot_receiver",
                     "action", action);
             RefreshScheduler.schedulePeriodic(context);
-            ReleaseUpdateScheduler.ensureScheduled(context);
             ResetAlertScheduler.scheduleFromSnapshot(context, AppPreferences.loadSnapshot(context));
             ResetCreditExpiryScheduler.scheduleFromSnapshot(context,
                     AppPreferences.loadResetCredits(context));
-            NowBarManager.restore(context);
             if ("android.intent.action.MY_PACKAGE_REPLACED".equals(action)) {
-                UpdateNotificationManager.dismiss(context);
-                UpdatePreferences.clearNotifiedVersion(context);
-                WidgetUpgradeRepair.afterPackageReplaced(context);
+                WidgetUpgradeRepair.runIfNeeded(context);
             } else {
                 WidgetUpgradeRepair.runIfNeeded(context);
             }

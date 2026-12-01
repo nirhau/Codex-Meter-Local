@@ -1,14 +1,12 @@
 package dev.bennett.codexmeter;
 
 import android.annotation.SuppressLint;
-import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -27,7 +25,6 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.SwitchPreferenceCompat;
-import dev.bennett.codexmeter.wear.PhoneWearSync;
 import dev.oneuiproject.oneui.layout.ToolbarLayout;
 import dev.oneuiproject.oneui.preference.HorizontalRadioPreference;
 import dev.oneuiproject.oneui.preference.LayoutPreference;
@@ -35,9 +32,7 @@ import dev.oneuiproject.oneui.widget.RoundedLinearLayout;
 import dev.oneuiproject.oneui.widget.CardItemView;
 import java.math.BigDecimal;
 import java.text.DecimalFormatSymbols;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
@@ -49,16 +44,7 @@ public final class SettingsActivity extends AppCompatActivity {
     private static final String PAGE_APPEARANCE = "appearance";
     private static final String PAGE_REFRESH_USAGE = "refresh_usage";
     private static final String PAGE_NOTIFICATIONS = "notifications";
-    private static final String PAGE_NOW_BAR = "now_bar";
-    private static final String PAGE_UPDATES = "updates";
-    private static final String PAGE_TRANSFER = "transfer";
     private static final String PAGE_PRIVACY = "privacy";
-    private static final String PAGE_DIAGNOSTICS = "diagnostics";
-
-    static Intent diagnosticsIntent(Context context) {
-        return new Intent(context, SettingsActivity.class)
-                .putExtra(EXTRA_PAGE, PAGE_DIAGNOSTICS);
-    }
 
     @Override
     protected void onCreate(Bundle bundle) {
@@ -80,11 +66,7 @@ public final class SettingsActivity extends AppCompatActivity {
         if (PAGE_APPEARANCE.equals(page)
                 || PAGE_REFRESH_USAGE.equals(page)
                 || PAGE_NOTIFICATIONS.equals(page)
-                || PAGE_NOW_BAR.equals(page)
-                || PAGE_UPDATES.equals(page)
-                || PAGE_TRANSFER.equals(page)
-                || PAGE_PRIVACY.equals(page)
-                || PAGE_DIAGNOSTICS.equals(page)) {
+                || PAGE_PRIVACY.equals(page)) {
             return page;
         }
         return PAGE_ROOT;
@@ -98,16 +80,8 @@ public final class SettingsActivity extends AppCompatActivity {
                 return "Refresh & usage";
             case PAGE_NOTIFICATIONS:
                 return "Notifications";
-            case PAGE_NOW_BAR:
-                return "Now Bar";
-            case PAGE_UPDATES:
-                return "Updates";
-            case PAGE_TRANSFER:
-                return "Backup & transfer";
             case PAGE_PRIVACY:
                 return "Privacy";
-            case PAGE_DIAGNOSTICS:
-                return "Diagnostics";
             case PAGE_ROOT:
             default:
                 return "Settings";
@@ -119,9 +93,6 @@ public final class SettingsActivity extends AppCompatActivity {
     @SuppressLint("FindPreferenceKeyNotFound")
     public static final class SettingsFragment extends PreferenceFragmentCompat {
         private static final String ARG_PAGE = "page";
-        private static final int REQUEST_EXPORT_TRANSFER = 9201;
-        private static final int REQUEST_IMPORT_TRANSFER = 9202;
-        private static final int REQUEST_EXPORT_DIAGNOSTICS = 9203;
 
         private String page = PAGE_ROOT;
         private Preference expiryTimesPreference;
@@ -131,25 +102,7 @@ public final class SettingsActivity extends AppCompatActivity {
         private PreferenceCategory notificationResetCreditCategory;
         private PreferenceCategory notificationTroubleshootingCategory;
         private ListPreference notificationStylePreference;
-        private SwitchPreferenceCompat nowBarMonitorPreference;
-        private SwitchPreferenceCompat nowBarAutoStartPreference;
-        private SwitchPreferenceCompat nowBarAcceleratedPreference;
-        private ListPreference nowBarDisplayModePreference;
-        private ListPreference nowBarPercentModePreference;
-        private ListPreference nowBarMetricPreference;
-        private ListPreference nowBarThresholdPreference;
         private ListPreference usagePaceSensitivityPreference;
-        private Preference nowBarPermissionPreference;
-        private SwitchPreferenceCompat automaticUpdatePreference;
-        private ListPreference updateChannelPreference;
-        private ListPreference updateIntervalPreference;
-        private SwitchPreferenceCompat notifyUpdatePreference;
-        private boolean pendingExportAppSettings;
-        private boolean pendingExportNotifications;
-        private boolean pendingExportNowBar;
-        private boolean pendingExportAuthentication;
-        private SettingsTransfer.Document pendingImportDocument;
-
         static SettingsFragment newInstance(String page) {
             SettingsFragment fragment = new SettingsFragment();
             Bundle arguments = new Bundle();
@@ -177,46 +130,14 @@ public final class SettingsActivity extends AppCompatActivity {
                     addPreferencesFromResource(R.xml.preferences_settings_notifications);
                     bindNotifications();
                     break;
-                case PAGE_NOW_BAR:
-                    addPreferencesFromResource(R.xml.preferences_settings_now_bar);
-                    bindNowBar();
-                    break;
-                case PAGE_UPDATES:
-                    addPreferencesFromResource(R.xml.preferences_settings_updates);
-                    bindUpdates();
-                    break;
-                case PAGE_TRANSFER:
-                    addPreferencesFromResource(R.xml.preferences_settings_transfer);
-                    bindTransfer();
-                    break;
                 case PAGE_PRIVACY:
                     addPreferencesFromResource(R.xml.preferences_settings_privacy);
-                    break;
-                case PAGE_DIAGNOSTICS:
-                    addPreferencesFromResource(R.xml.preferences_settings_diagnostics);
-                    bindDiagnostics();
                     break;
                 case PAGE_ROOT:
                 default:
                     addPreferencesFromResource(R.xml.preferences_settings);
                     bindRoot();
                     break;
-            }
-        }
-
-        @Override
-        public void onActivityResult(int requestCode, int resultCode, Intent data) {
-            super.onActivityResult(requestCode, resultCode, data);
-            if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
-                return;
-            }
-            Uri uri = data.getData();
-            if (requestCode == REQUEST_EXPORT_TRANSFER) {
-                finishExport(uri);
-            } else if (requestCode == REQUEST_IMPORT_TRANSFER) {
-                beginImport(uri);
-            } else if (requestCode == REQUEST_EXPORT_DIAGNOSTICS) {
-                finishDiagnosticExport(uri);
             }
         }
 
@@ -233,17 +154,6 @@ public final class SettingsActivity extends AppCompatActivity {
                 updateRootSummaries();
             } else if (PAGE_NOTIFICATIONS.equals(page)) {
                 updatePermissionSummary();
-            } else if (PAGE_NOW_BAR.equals(page)) {
-                if (!NowBarManager.refreshActiveNotificationContract(requireContext())) {
-                    Toast.makeText(requireContext(),
-                            "Could not refresh the live notification, so the monitor was stopped.",
-                            Toast.LENGTH_LONG).show();
-                }
-                updateNowBarSummary();
-            } else if (PAGE_UPDATES.equals(page)) {
-                updateUpdateSummary();
-            } else if (PAGE_DIAGNOSTICS.equals(page)) {
-                updateDiagnosticSummary();
             }
         }
 
@@ -252,9 +162,6 @@ public final class SettingsActivity extends AppCompatActivity {
             bindPageLink("settings_appearance", PAGE_APPEARANCE);
             bindPageLink("settings_refresh_usage", PAGE_REFRESH_USAGE);
             bindPageLink("settings_notifications", PAGE_NOTIFICATIONS);
-            bindPageLink("settings_now_bar", PAGE_NOW_BAR);
-            bindPageLink("settings_updates", PAGE_UPDATES);
-            bindPageLink("settings_transfer", PAGE_TRANSFER);
             bindPageLink("settings_privacy", PAGE_PRIVACY);
             findPreference("about_codex_meter").setOnPreferenceClickListener(preference -> {
                 Ui.startSecondaryActivity(requireActivity(), AboutActivity.class);
@@ -271,98 +178,6 @@ public final class SettingsActivity extends AppCompatActivity {
                         .putExtra(EXTRA_PAGE, targetPage));
                 return true;
             });
-        }
-
-        private void bindDiagnostics() {
-            SwitchPreferenceCompat enabled = findPreference("diagnostic_logging_enabled");
-            enabled.setPersistent(false);
-            enabled.setChecked(DiagnosticLog.isEnabled(requireContext()));
-            enabled.setOnPreferenceChangeListener((preference, value) -> {
-                boolean loggingEnabled = (Boolean) value;
-                DiagnosticLog.setEnabled(requireContext(), loggingEnabled);
-                enabled.setChecked(loggingEnabled);
-                updateDiagnosticSummary();
-                Toast.makeText(requireContext(), loggingEnabled
-                                ? "Diagnostic tracing enabled."
-                                : "Diagnostic tracing disabled. Saved logs were kept.",
-                        Toast.LENGTH_LONG).show();
-                return true;
-            });
-            findPreference("export_diagnostic_logs").setOnPreferenceClickListener(preference -> {
-                launchDiagnosticExport();
-                return true;
-            });
-            findPreference("clear_diagnostic_logs").setOnPreferenceClickListener(preference -> {
-                new AlertDialog.Builder(requireContext())
-                        .setTitle("Clear diagnostic logs?")
-                        .setMessage("This permanently deletes all saved diagnostic events.")
-                        .setNegativeButton("Cancel", null)
-                        .setPositiveButton("Clear", (dialog, which) -> {
-                            DiagnosticLog.clear(requireContext());
-                            updateDiagnosticSummary();
-                            Toast.makeText(requireContext(), "Diagnostic logs cleared.",
-                                    Toast.LENGTH_SHORT).show();
-                        })
-                        .show();
-                return true;
-            });
-            updateDiagnosticSummary();
-        }
-
-        private void updateDiagnosticSummary() {
-            if (!PAGE_DIAGNOSTICS.equals(page) || getContext() == null) {
-                return;
-            }
-            boolean enabled = DiagnosticLog.isEnabled(requireContext());
-            SwitchPreferenceCompat toggle = findPreference("diagnostic_logging_enabled");
-            if (toggle != null) {
-                toggle.setChecked(enabled);
-            }
-            DiagnosticLog.Stats stats = DiagnosticLog.stats(requireContext());
-            Preference status = findPreference("diagnostic_log_status");
-            status.setSummary((enabled ? "Tracing on" : "Tracing off")
-                    + " · " + DiagnosticLog.formatBytes(stats.bytes)
-                    + (stats.files == 1 ? " in 1 file" : " across " + stats.files + " files"));
-            findPreference("export_diagnostic_logs").setEnabled(stats.hasLogs());
-            findPreference("clear_diagnostic_logs").setEnabled(stats.hasLogs());
-        }
-
-        private void launchDiagnosticExport() {
-            DiagnosticLog.Stats stats = DiagnosticLog.stats(requireContext());
-            if (!stats.hasLogs()) {
-                Toast.makeText(requireContext(), "There are no diagnostic logs to export.",
-                        Toast.LENGTH_SHORT).show();
-                return;
-            }
-            String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
-            Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                    .addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("application/x-ndjson")
-                    .putExtra(Intent.EXTRA_TITLE, "codex-meter-diagnostics-" + stamp + ".jsonl");
-            try {
-                startActivityForResult(create, REQUEST_EXPORT_DIAGNOSTICS);
-            } catch (RuntimeException exception) {
-                DiagnosticLog.error(requireContext(), "diagnostics", "export_picker_failed",
-                        exception);
-                Toast.makeText(requireContext(),
-                        "No file picker is available to export diagnostic logs.",
-                        Toast.LENGTH_LONG).show();
-            }
-        }
-
-        private void finishDiagnosticExport(Uri uri) {
-            try {
-                DiagnosticLog.export(requireContext(), uri);
-                updateDiagnosticSummary();
-                Toast.makeText(requireContext(),
-                        "Diagnostic logs exported. Review the file before sharing it.",
-                        Toast.LENGTH_LONG).show();
-            } catch (Exception exception) {
-                DiagnosticLog.error(requireContext(), "diagnostics", "export_failed", exception);
-                Toast.makeText(requireContext(),
-                        "Could not export diagnostic logs: " + MainActivity.safeMessage(exception),
-                        Toast.LENGTH_LONG).show();
-            }
         }
 
         private void updateRootSummaries() {
@@ -401,26 +216,6 @@ public final class SettingsActivity extends AppCompatActivity {
                             + " at " + ResetAlertPreferences.getThreshold(requireContext()) + "%"
                             : "Off");
 
-            String nowBarSummary;
-            if (NowBarManager.isActive(requireContext())) {
-                nowBarSummary = "Live monitor active";
-            } else if (NowBarPreferences.isAutoStartEnabled(requireContext())) {
-                nowBarSummary = "Automatic · starts at "
-                        + NowBarPreferences.getThreshold(requireContext()) + "%";
-            } else {
-                nowBarSummary = "Manual start";
-            }
-            findPreference("settings_now_bar").setSummary(nowBarSummary);
-
-            GitHubRelease availableUpdate = UpdatePreferences.availableUpdate(requireContext());
-            String channelSuffix = UpdateChannel.isAlpha(
-                    UpdatePreferences.channel(requireContext())) ? " · Alpha channel" : "";
-            findPreference("settings_updates").setSummary((availableUpdate != null
-                    ? "v" + availableUpdate.version + " available"
-                    : UpdatePreferences.automaticChecks(requireContext())
-                    ? "Automatic · " + UpdateCheckFrequency.label(
-                    UpdatePreferences.checkIntervalHours(requireContext()))
-                    : "Automatic checks off") + channelSuffix);
         }
 
         private String metricLabel(String metric) {
@@ -565,7 +360,6 @@ public final class SettingsActivity extends AppCompatActivity {
             interval.setOnPreferenceChangeListener((preference, value) -> {
                 AppPreferences.setRefreshMinutes(requireContext(), Integer.parseInt(String.valueOf(value)));
                 RefreshScheduler.schedulePeriodic(requireContext());
-                PhoneWearSync.pushSettings(requireContext());
                 return true;
             });
 
@@ -578,7 +372,6 @@ public final class SettingsActivity extends AppCompatActivity {
                 AppPreferences.setAutomaticRefresh(requireContext(), automatic);
                 interval.setEnabled(!automatic);
                 RefreshScheduler.schedulePeriodic(requireContext());
-                PhoneWearSync.pushSettings(requireContext());
                 return true;
             });
         }
@@ -599,186 +392,14 @@ public final class SettingsActivity extends AppCompatActivity {
                 boolean isEnabled = (Boolean) value;
                 UsagePacePreferences.setEnabled(requireContext(), isEnabled);
                 usagePaceSensitivityPreference.setEnabled(isEnabled);
-                updateNowBarAcceleratedEnabledState();
-                NowBarManager.onPaceSettingsChanged(requireContext());
                 return true;
             });
             usagePaceSensitivityPreference.setOnPreferenceChangeListener((preference, value) -> {
                 String sensitivity = UsagePace.normalizeSensitivity(String.valueOf(value));
                 UsagePacePreferences.setSensitivity(requireContext(), sensitivity);
                 usagePaceSensitivityPreference.setValue(sensitivity);
-                updateNowBarAcceleratedEnabledState();
-                NowBarManager.onPaceSettingsChanged(requireContext());
                 return true;
             });
-        }
-
-        private void bindUpdates() {
-            updateChannelPreference = findPreference("update_channel_ui");
-            updateChannelPreference.setPersistent(false);
-            updateChannelPreference.setValue(UpdatePreferences.channel(requireContext()));
-            updateChannelPreference.setOnPreferenceChangeListener((preference, value) -> {
-                String channel = UpdateChannel.normalize(String.valueOf(value));
-                if (channel.equals(UpdatePreferences.channel(requireContext()))) {
-                    return true;
-                }
-                if (UpdateChannel.ALPHA.equals(channel)) {
-                    new AlertDialog.Builder(requireContext())
-                            .setTitle("Switch to the alpha channel?")
-                            .setMessage("Alpha builds ship faster with less testing and may be "
-                                    + "unstable. They use the same signing key and version code "
-                                    + "as stable releases, so switching back to stable later is "
-                                    + "one in-place install with no uninstalling or data loss.")
-                            .setNegativeButton("Cancel", null)
-                            .setPositiveButton("Use alpha", (dialog, which) ->
-                                    applyUpdateChannel(UpdateChannel.ALPHA))
-                            .show();
-                    return false;
-                }
-                applyUpdateChannel(UpdateChannel.STABLE);
-                return true;
-            });
-
-            automaticUpdatePreference = findPreference("automatic_update_checks_ui");
-            automaticUpdatePreference.setPersistent(false);
-            automaticUpdatePreference.setChecked(UpdatePreferences.automaticChecks(requireContext()));
-            automaticUpdatePreference.setOnPreferenceChangeListener((preference, value) -> {
-                boolean enabled = (Boolean) value;
-                UpdatePreferences.setAutomaticChecks(requireContext(), enabled);
-                if (enabled) {
-                    ReleaseUpdateScheduler.ensureScheduled(requireContext());
-                } else {
-                    ReleaseUpdateScheduler.cancel(requireContext());
-                    if (notifyUpdatePreference != null) {
-                        notifyUpdatePreference.setChecked(false);
-                    }
-                }
-                updateAutomaticUpdateEnabledState();
-                updateAutomaticUpdateSummary();
-                return true;
-            });
-
-            updateIntervalPreference = findPreference("update_check_interval_ui");
-            updateIntervalPreference.setPersistent(false);
-            updateIntervalPreference.setValue(
-                    String.valueOf(UpdatePreferences.checkIntervalHours(requireContext())));
-            updateIntervalPreference.setOnPreferenceChangeListener((preference, value) -> {
-                int hours = UpdateCheckFrequency.normalize(Integer.parseInt(String.valueOf(value)));
-                UpdatePreferences.setCheckIntervalHours(requireContext(), hours);
-                updateIntervalPreference.setValue(String.valueOf(hours));
-                ReleaseUpdateScheduler.ensureScheduled(requireContext());
-                updateAutomaticUpdateSummary();
-                return true;
-            });
-
-            notifyUpdatePreference = findPreference("notify_update_available_ui");
-            notifyUpdatePreference.setPersistent(false);
-            notifyUpdatePreference.setChecked(
-                    UpdatePreferences.notifyUpdatesEnabled(requireContext()));
-            notifyUpdatePreference.setOnPreferenceChangeListener((preference, value) -> {
-                boolean enabled = (Boolean) value;
-                if (enabled && !ensureUpdateNotificationPermission()) {
-                    return false;
-                }
-                UpdatePreferences.setNotifyUpdatesEnabled(requireContext(), enabled);
-                if (enabled) {
-                    UpdateNotificationManager.ensureChannel(requireContext());
-                    UpdateNotificationManager.onReleasesUpdated(requireContext());
-                }
-                return true;
-            });
-
-            findPreference("check_for_updates").setOnPreferenceClickListener(preference -> {
-                startActivity(new Intent(requireContext(), UpdateActivity.class)
-                        .putExtra(UpdateActivity.EXTRA_FORCE_CHECK, true));
-                return true;
-            });
-            findPreference("release_history").setOnPreferenceClickListener(preference -> {
-                Ui.startSecondaryActivity(requireActivity(), ReleaseHistoryActivity.class);
-                return true;
-            });
-            updateAutomaticUpdateEnabledState();
-            updateAutomaticUpdateSummary();
-            updateUpdateSummary();
-        }
-
-        private void applyUpdateChannel(String channel) {
-            UpdatePreferences.setChannel(requireContext(), channel);
-            if (updateChannelPreference != null) {
-                updateChannelPreference.setValue(channel);
-            }
-            updateUpdateSummary();
-            startActivity(new Intent(requireContext(), UpdateActivity.class)
-                    .putExtra(UpdateActivity.EXTRA_FORCE_CHECK, true));
-        }
-
-        private void updateAutomaticUpdateEnabledState() {
-            boolean enabled = UpdatePreferences.automaticChecks(requireContext());
-            if (updateIntervalPreference != null) {
-                updateIntervalPreference.setEnabled(enabled);
-            }
-            if (notifyUpdatePreference != null) {
-                notifyUpdatePreference.setEnabled(enabled);
-                if (!enabled) {
-                    notifyUpdatePreference.setChecked(false);
-                }
-            }
-        }
-
-        private void updateAutomaticUpdateSummary() {
-            if (automaticUpdatePreference == null || getContext() == null) {
-                return;
-            }
-            if (!UpdatePreferences.automaticChecks(requireContext())) {
-                automaticUpdatePreference.setSummary("Automatic GitHub release checks are off");
-                return;
-            }
-            automaticUpdatePreference.setSummary(UpdateCheckFrequency.summary(
-                    UpdatePreferences.checkIntervalHours(requireContext())));
-        }
-
-        private boolean ensureUpdateNotificationPermission() {
-            if (Build.VERSION.SDK_INT >= 33
-                    && requireContext().checkSelfPermission("android.permission.POST_NOTIFICATIONS")
-                    != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 8603);
-                Toast.makeText(requireContext(),
-                        "Allow notifications, then enable update alerts again.",
-                        Toast.LENGTH_LONG).show();
-                return false;
-            }
-            NotificationManager manager = (NotificationManager) requireContext()
-                    .getSystemService(NOTIFICATION_SERVICE);
-            if (manager != null && manager.areNotificationsEnabled()) {
-                return true;
-            }
-            Toast.makeText(requireContext(),
-                    "Enable app notifications, then turn on update alerts again.",
-                    Toast.LENGTH_LONG).show();
-            return false;
-        }
-
-        private void updateUpdateSummary() {
-            if (getContext() == null) {
-                return;
-            }
-            if (automaticUpdatePreference != null) {
-                automaticUpdatePreference.setChecked(
-                        UpdatePreferences.automaticChecks(requireContext()));
-            }
-            if (updateIntervalPreference != null) {
-                updateIntervalPreference.setValue(
-                        String.valueOf(UpdatePreferences.checkIntervalHours(requireContext())));
-            }
-            if (notifyUpdatePreference != null) {
-                notifyUpdatePreference.setChecked(
-                        UpdatePreferences.notifyUpdatesEnabled(requireContext()));
-            }
-            if (updateChannelPreference != null) {
-                updateChannelPreference.setValue(UpdatePreferences.channel(requireContext()));
-            }
-            updateAutomaticUpdateEnabledState();
-            updateAutomaticUpdateSummary();
         }
 
         private void bindNotifications() {
@@ -1050,311 +671,6 @@ public final class SettingsActivity extends AppCompatActivity {
                     AppPreferences.loadResetCredits(requireContext()));
         }
 
-        private void bindNowBar() {
-            nowBarDisplayModePreference = findPreference("now_bar_display_mode_ui");
-            nowBarDisplayModePreference.setPersistent(false);
-            nowBarDisplayModePreference.setValue(
-                    NowBarPreferences.getDisplayMode(requireContext()));
-            nowBarDisplayModePreference.setOnPreferenceChangeListener((preference, value) -> {
-                String mode = NowBarDisplayMode.normalize(String.valueOf(value));
-                NowBarPreferences.setDisplayMode(requireContext(), mode);
-                nowBarDisplayModePreference.setValue(mode);
-                if (NowBarManager.isActive(requireContext())
-                        && !NowBarManager.repostActive(requireContext())) {
-                    Toast.makeText(requireContext(),
-                            "Could not refresh this display mode, so the monitor was stopped.",
-                            Toast.LENGTH_LONG).show();
-                }
-                updateNowBarSummary();
-                PhoneWearSync.pushSettings(requireContext());
-                return true;
-            });
-
-            nowBarPercentModePreference = findPreference("now_bar_percent_mode_ui");
-            nowBarPercentModePreference.setPersistent(false);
-            nowBarPercentModePreference.setValue(
-                    NowBarPreferences.getPercentMode(requireContext()));
-            nowBarPercentModePreference.setOnPreferenceChangeListener((preference, value) -> {
-                String mode = NowBarPercentMode.normalize(String.valueOf(value));
-                NowBarPreferences.setPercentMode(requireContext(), mode);
-                nowBarPercentModePreference.setValue(mode);
-                if (NowBarManager.isActive(requireContext())
-                        && !NowBarManager.applyPercentModeChange(requireContext())) {
-                    Toast.makeText(requireContext(),
-                            "Could not refresh the percentage mode, so the monitor was stopped.",
-                            Toast.LENGTH_LONG).show();
-                }
-                updateNowBarSummary();
-                PhoneWearSync.pushSettings(requireContext());
-                return true;
-            });
-
-            nowBarMonitorPreference = findPreference("now_bar_monitor_ui");
-            nowBarMonitorPreference.setPersistent(false);
-            nowBarMonitorPreference.setOnPreferenceChangeListener((preference, value) -> {
-                boolean enabled = (Boolean) value;
-                if (!enabled) {
-                    NowBarManager.stop(requireContext(), true);
-                    updateNowBarSummary();
-                    PhoneWearSync.pushSettings(requireContext());
-                    return true;
-                }
-                if (!ensureNotificationPermission()) return false;
-                boolean started = NowBarManager.start(requireContext());
-                if (!started) {
-                    Toast.makeText(requireContext(),
-                            "Refresh your signed-in usage before starting the monitor.",
-                            Toast.LENGTH_LONG).show();
-                }
-                updateNowBarSummary();
-                View settingsView = getView();
-                if (started && settingsView != null) {
-                    settingsView.postDelayed(this::updateNowBarSummary, 1500L);
-                }
-                PhoneWearSync.pushSettings(requireContext());
-                return started;
-            });
-
-            nowBarAutoStartPreference = findPreference("now_bar_auto_start_ui");
-            nowBarAutoStartPreference.setPersistent(false);
-            nowBarAutoStartPreference.setChecked(
-                    NowBarPreferences.isAutoStartEnabled(requireContext()));
-            nowBarAutoStartPreference.setOnPreferenceChangeListener((preference, value) -> {
-                boolean enabled = (Boolean) value;
-                if (enabled && !ensureNotificationPermission()) return false;
-                saveNowBarAutoStart(enabled, NowBarPreferences.getMetric(requireContext()),
-                        NowBarPreferences.getThreshold(requireContext()));
-                return true;
-            });
-
-            nowBarAcceleratedPreference = findPreference("now_bar_accelerated_ui");
-            nowBarAcceleratedPreference.setPersistent(false);
-            nowBarAcceleratedPreference.setChecked(
-                    NowBarPreferences.isAcceleratedStartEnabled(requireContext()));
-            nowBarAcceleratedPreference.setOnPreferenceChangeListener((preference, value) -> {
-                boolean enabled = (Boolean) value;
-                if (enabled && !ensureNotificationPermission()) return false;
-                NowBarPreferences.setAcceleratedStartEnabled(requireContext(), enabled);
-                if (enabled) NowBarPreferences.clearSuppression(requireContext());
-                NowBarManager.onPaceSettingsChanged(requireContext());
-                updateNowBarSummary();
-                return true;
-            });
-
-            nowBarMetricPreference = findPreference("now_bar_metric_ui");
-            nowBarMetricPreference.setPersistent(false);
-            nowBarMetricPreference.setValue(NowBarPreferences.getMetric(requireContext()));
-            nowBarMetricPreference.setOnPreferenceChangeListener((preference, value) -> {
-                saveNowBarAutoStart(NowBarPreferences.isAutoStartEnabled(requireContext()),
-                        String.valueOf(value),
-                        NowBarPreferences.getThreshold(requireContext()));
-                return true;
-            });
-
-            nowBarThresholdPreference = findPreference("now_bar_threshold_ui");
-            nowBarThresholdPreference.setPersistent(false);
-            nowBarThresholdPreference.setValue(
-                    String.valueOf(NowBarPreferences.getThreshold(requireContext())));
-            nowBarThresholdPreference.setOnPreferenceChangeListener((preference, value) -> {
-                saveNowBarAutoStart(NowBarPreferences.isAutoStartEnabled(requireContext()),
-                        NowBarPreferences.getMetric(requireContext()),
-                        Integer.parseInt(String.valueOf(value)));
-                return true;
-            });
-
-            Preference preview = findPreference("now_bar_preview");
-            preview.setVisible((requireContext().getApplicationInfo().flags
-                    & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
-            preview.setOnPreferenceClickListener(preference -> {
-                if (!ensureNotificationPermission()) return true;
-                boolean started = NowBarManager.startPreview(requireContext());
-                Toast.makeText(requireContext(), started
-                        ? "Sample Live Update started for 20 minutes."
-                        : "Allow notifications first.",
-                        started ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
-                updateNowBarSummary();
-                return true;
-            });
-
-            nowBarPermissionPreference = findPreference("now_bar_permission");
-            nowBarPermissionPreference.setOnPreferenceClickListener(preference -> {
-                if (!NowBarManager.canPostNotifications(requireContext())) {
-                    startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE,
-                                    requireContext().getPackageName()));
-                    return true;
-                }
-                // AUTO deliberately keeps this screen reachable: a false promotion result can
-                // mean either user-disabled access or an OEM policy denial. The API cannot
-                // distinguish them, and routing by the Samsung fallback would prevent users
-                // from enabling Android Live Updates here.
-                if (Build.VERSION.SDK_INT >= 36
-                        && !NowBarDisplayMode.SAMSUNG_COMPATIBILITY.equals(
-                        NowBarPreferences.getDisplayMode(requireContext()))) {
-                    Intent promotion = new Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().getPackageName());
-                    try {
-                        startActivity(promotion);
-                        return true;
-                    } catch (RuntimeException ignored) {
-                    }
-                }
-                startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().getPackageName()));
-                return true;
-            });
-            findPreference("now_bar_setup_help").setOnPreferenceClickListener(preference -> {
-                showSamsungNowBarHelp();
-                return true;
-            });
-            updateNowBarAutoStartEnabledState();
-            updateNowBarSummary();
-        }
-
-        private void showSamsungNowBarHelp() {
-            new AlertDialog.Builder(requireContext())
-                    .setTitle("Samsung Now Bar setup")
-                    .setMessage("For Android Live Updates:\n"
-                            + "1. Open Settings > About phone/tablet > Software information.\n"
-                            + "2. Tap Build number seven times and confirm your screen lock.\n"
-                            + "3. Return to Settings > Developer options.\n"
-                            + "4. Turn on Live notifications for all apps.\n"
-                            + "5. Make sure Settings > Lock screen and AOD > Now bar is enabled.\n\n"
-                            + "If “Live notifications for all apps” is missing, select Samsung "
-                            + "compatibility above. Samsung changes third-party access by model, "
-                            + "region, and firmware build even when Android and One UI versions "
-                            + "match.\n\n"
-                            + "If both modes remain ordinary notifications, that firmware or "
-                            + "device does not expose a third-party Now Bar surface. Codex Meter "
-                            + "cannot override Samsung’s system allowlist.")
-                    .setNeutralButton("Developer options", (dialog, which) -> {
-                        try {
-                            startActivity(new Intent(
-                                    Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
-                        } catch (RuntimeException exception) {
-                            Toast.makeText(requireContext(),
-                                    "Developer options are not available on this firmware.",
-                                    Toast.LENGTH_LONG).show();
-                        }
-                    })
-                    .setPositiveButton("Done", null)
-                    .show();
-        }
-
-        private void saveNowBarAutoStart(boolean enabled, String metric, int threshold) {
-            NowBarPreferences.save(requireContext(), enabled, metric, threshold);
-            updateNowBarAutoStartEnabledState();
-            if (enabled) {
-                NowBarPreferences.clearSuppression(requireContext());
-                boolean started = NowBarManager.maybeAutoStart(requireContext(),
-                        AppPreferences.loadSnapshot(requireContext()));
-                if (started) {
-                    Toast.makeText(requireContext(),
-                            "Live monitor started from the current usage threshold.",
-                            Toast.LENGTH_SHORT).show();
-                }
-            }
-            updateNowBarSummary();
-            PhoneWearSync.pushSettings(requireContext());
-        }
-
-        private void updateNowBarAutoStartEnabledState() {
-            boolean enabled = NowBarPreferences.isAutoStartEnabled(requireContext());
-            if (nowBarMetricPreference != null) nowBarMetricPreference.setVisible(enabled);
-            if (nowBarThresholdPreference != null) nowBarThresholdPreference.setVisible(enabled);
-        }
-
-        private void updateNowBarAcceleratedEnabledState() {
-            if (nowBarAcceleratedPreference == null || getContext() == null) return;
-            nowBarAcceleratedPreference.setEnabled(
-                    UsagePacePreferences.areWarningsEnabled(requireContext()));
-        }
-
-        private boolean ensureNotificationPermission() {
-            if (Build.VERSION.SDK_INT >= 33
-                    && requireContext().checkSelfPermission("android.permission.POST_NOTIFICATIONS")
-                    != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 8602);
-                Toast.makeText(requireContext(),
-                        "Allow notifications, then start the monitor again.", Toast.LENGTH_LONG).show();
-                return false;
-            }
-            if (NowBarManager.canPostNotifications(requireContext())) return true;
-            Toast.makeText(requireContext(),
-                    "Enable app notifications, then start the monitor again.",
-                    Toast.LENGTH_LONG).show();
-            return false;
-        }
-
-        private void updateNowBarSummary() {
-            if (nowBarMonitorPreference == null || getContext() == null) return;
-            boolean active = NowBarManager.isActive(requireContext());
-            nowBarMonitorPreference.setChecked(active);
-            if (active) {
-                String kind = NowBarManager.isPreview(requireContext()) ? "Sample preview" : "Live monitor";
-                boolean samsungCompatibility = NowBarDisplayMode.SAMSUNG_COMPATIBILITY.equals(
-                        NowBarManager.postedDisplayMode(requireContext()));
-                String state = samsungCompatibility
-                        ? "using Samsung compatibility"
-                        : Build.VERSION.SDK_INT >= 36
-                        ? (NowBarManager.isPromoted(requireContext())
-                        ? "promoted as a Live Update"
-                        : "active, but not promoted by the system")
-                        : "active";
-                nowBarMonitorPreference.setSummary(kind + " " + state + " · ends "
-                        + UsageFormat.absolute(requireContext(), NowBarManager.activeUntil(requireContext()),
-                        System.currentTimeMillis()));
-            } else if (NowBarPreferences.isAutoStartEnabled(requireContext())
-                    || (UsagePacePreferences.areWarningsEnabled(requireContext())
-                    && NowBarPreferences.isAcceleratedStartEnabled(requireContext()))) {
-                nowBarMonitorPreference.setSummary(
-                        "Waiting for a low allowance or accelerated usage trigger");
-            } else {
-                nowBarMonitorPreference.setSummary(
-                        "Show remaining Codex allowance until the next available usage reset");
-            }
-            if (nowBarAutoStartPreference != null) {
-                nowBarAutoStartPreference.setChecked(
-                        NowBarPreferences.isAutoStartEnabled(requireContext()));
-            }
-            if (nowBarAcceleratedPreference != null) {
-                nowBarAcceleratedPreference.setChecked(
-                        NowBarPreferences.isAcceleratedStartEnabled(requireContext()));
-                updateNowBarAcceleratedEnabledState();
-            }
-            if (nowBarDisplayModePreference != null) {
-                nowBarDisplayModePreference.setValue(
-                        NowBarPreferences.getDisplayMode(requireContext()));
-            }
-            if (nowBarPercentModePreference != null) {
-                nowBarPercentModePreference.setValue(
-                        NowBarPreferences.getPercentMode(requireContext()));
-            }
-            if (nowBarPermissionPreference != null) {
-                String summary;
-                if (!NowBarManager.canPostNotifications(requireContext())) {
-                    summary = "App or live-monitor notifications disabled · tap to enable";
-                } else if (NowBarDisplayMode.SAMSUNG_COMPATIBILITY.equals(
-                        NowBarManager.postedDisplayMode(requireContext()))) {
-                    summary = NowBarDisplayMode.AUTO.equals(
-                            NowBarPreferences.getDisplayMode(requireContext()))
-                            ? "Automatic · using Samsung fallback until Android access is allowed"
-                            : "Samsung compatibility selected · firmware support required";
-                } else if (Build.VERSION.SDK_INT < 36) {
-                    summary = "Notifications allowed · Live display depends on your device";
-                } else if (!NowBarManager.canPostPromotedNotifications(requireContext())) {
-                    summary = "Live notifications not allowed · tap to enable";
-                } else if (active && NowBarManager.isPromoted(requireContext())) {
-                    summary = "Live notification promoted by Android";
-                } else if (active) {
-                    summary = "Access allowed · active notification was not promoted";
-                } else {
-                    summary = "Live notifications allowed";
-                }
-                nowBarPermissionPreference.setSummary(summary);
-            }
-        }
-
         private void setNotificationsEnabled(boolean enabled) {
             String selectedStyle = notificationStylePreference == null
                     ? ResetAlertPreferences.STYLE_NOTIFICATION
@@ -1399,248 +715,5 @@ public final class SettingsActivity extends AppCompatActivity {
             }
         }
 
-        private void bindTransfer() {
-            findPreference("export_settings_transfer").setOnPreferenceClickListener(preference -> {
-                showExportSectionDialog();
-                return true;
-            });
-            findPreference("import_settings_transfer").setOnPreferenceClickListener(preference -> {
-                Intent open = new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                        .addCategory(Intent.CATEGORY_OPENABLE)
-                        .setType("application/json");
-                open.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
-                        "application/json",
-                        "text/plain",
-                        "text/json",
-                        "*/*"
-                });
-                try {
-                    startActivityForResult(open, REQUEST_IMPORT_TRANSFER);
-                } catch (RuntimeException exception) {
-                    Toast.makeText(requireContext(),
-                            "No file picker is available to import a transfer file.",
-                            Toast.LENGTH_LONG).show();
-                }
-                return true;
-            });
-        }
-
-        private void showExportSectionDialog() {
-            boolean signedIn = SecureTokenStore.isSignedIn(requireContext());
-            String[] labels = {
-                    SettingsTransfer.sectionTitle(SettingsTransfer.SECTION_APP_SETTINGS)
-                            + "\n" + SettingsTransfer.sectionSummary(
-                            SettingsTransfer.SECTION_APP_SETTINGS),
-                    SettingsTransfer.sectionTitle(SettingsTransfer.SECTION_NOTIFICATIONS)
-                            + "\n" + SettingsTransfer.sectionSummary(
-                            SettingsTransfer.SECTION_NOTIFICATIONS),
-                    SettingsTransfer.sectionTitle(SettingsTransfer.SECTION_NOW_BAR)
-                            + "\n" + SettingsTransfer.sectionSummary(
-                            SettingsTransfer.SECTION_NOW_BAR),
-                    SettingsTransfer.sectionTitle(SettingsTransfer.SECTION_AUTHENTICATION)
-                            + "\n" + (signedIn
-                            ? SettingsTransfer.sectionSummary(
-                            SettingsTransfer.SECTION_AUTHENTICATION)
-                            : "Sign in first to export ChatGPT authentication")
-            };
-            boolean[] checked = {true, true, true, false};
-            new AlertDialog.Builder(requireContext())
-                    .setTitle("Export sections")
-                    .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> {
-                        if (which == 3 && isChecked && !signedIn) {
-                            checked[3] = false;
-                            ((AlertDialog) dialog).getListView().setItemChecked(3, false);
-                            Toast.makeText(requireContext(),
-                                    "Sign in before exporting authentication.",
-                                    Toast.LENGTH_LONG).show();
-                            return;
-                        }
-                        checked[which] = isChecked;
-                    })
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Continue", (dialog, which) -> {
-                        boolean any = checked[0] || checked[1] || checked[2] || checked[3];
-                        if (!any) {
-                            Toast.makeText(requireContext(),
-                                    "Select at least one section to export.",
-                                    Toast.LENGTH_LONG).show();
-                            return;
-                        }
-                        if (checked[3]) {
-                            confirmSensitiveExport(checked[0], checked[1], checked[2], true);
-                        } else {
-                            launchExportPicker(checked[0], checked[1], checked[2], false);
-                        }
-                    })
-                    .show();
-        }
-
-        private void confirmSensitiveExport(boolean appSettings, boolean notifications,
-                boolean nowBar, boolean authentication) {
-            new AlertDialog.Builder(requireContext())
-                    .setTitle("Authentication will be included")
-                    .setMessage(SettingsTransfer.SECURITY_WARNING
-                            + "\n\nOnly continue if you are moving Codex Meter to another device "
-                            + "you control.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Export anyway", (dialog, which) ->
-                            launchExportPicker(appSettings, notifications, nowBar, authentication))
-                    .show();
-        }
-
-        private void launchExportPicker(boolean appSettings, boolean notifications,
-                boolean nowBar, boolean authentication) {
-            pendingExportAppSettings = appSettings;
-            pendingExportNotifications = notifications;
-            pendingExportNowBar = nowBar;
-            pendingExportAuthentication = authentication;
-            String stamp = new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date());
-            String name = pendingExportAuthentication
-                    ? "codex-meter-transfer-AUTH-" + stamp + ".json"
-                    : "codex-meter-transfer-" + stamp + ".json";
-            Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                    .addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("application/json")
-                    .putExtra(Intent.EXTRA_TITLE, name);
-            try {
-                startActivityForResult(create, REQUEST_EXPORT_TRANSFER);
-            } catch (RuntimeException exception) {
-                Toast.makeText(requireContext(),
-                        "No file picker is available to export a transfer file.",
-                        Toast.LENGTH_LONG).show();
-            }
-        }
-
-        private void finishExport(Uri uri) {
-            try {
-                SettingsTransfer.Document document = SettingsTransferStore.collect(requireContext(),
-                        pendingExportAppSettings, pendingExportNotifications,
-                        pendingExportNowBar, pendingExportAuthentication);
-                SettingsTransferStore.write(requireContext(), uri, document);
-                String message = document.hasAuthentication()
-                        ? "Exported. Keep this file private — it includes ChatGPT authentication."
-                        : "Settings exported.";
-                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
-            } catch (Exception exception) {
-                Toast.makeText(requireContext(),
-                        exception.getMessage() == null || exception.getMessage().isEmpty()
-                                ? "Could not export transfer file."
-                                : exception.getMessage(),
-                        Toast.LENGTH_LONG).show();
-            }
-        }
-
-        private void beginImport(Uri uri) {
-            try {
-                pendingImportDocument = SettingsTransferStore.read(requireContext(), uri);
-                showImportSectionDialog(pendingImportDocument);
-            } catch (Exception exception) {
-                pendingImportDocument = null;
-                Toast.makeText(requireContext(),
-                        exception.getMessage() == null || exception.getMessage().isEmpty()
-                                ? "Could not read transfer file."
-                                : exception.getMessage(),
-                        Toast.LENGTH_LONG).show();
-            }
-        }
-
-        private void showImportSectionDialog(SettingsTransfer.Document document) {
-            List<String> present = document.presentSections();
-            if (present.isEmpty()) {
-                Toast.makeText(requireContext(), "This transfer file has no sections.",
-                        Toast.LENGTH_LONG).show();
-                return;
-            }
-            String[] labels = new String[present.size()];
-            boolean[] checked = new boolean[present.size()];
-            for (int i = 0; i < present.size(); i++) {
-                String section = present.get(i);
-                String warning = SettingsTransfer.isAuthenticationSection(section)
-                        ? "\nWarning: replaces ChatGPT sign-in on this device"
-                        : "";
-                labels[i] = SettingsTransfer.sectionTitle(section)
-                        + "\n" + SettingsTransfer.sectionSummary(section) + warning;
-                checked[i] = !SettingsTransfer.isAuthenticationSection(section);
-            }
-            new AlertDialog.Builder(requireContext())
-                    .setTitle("Import sections")
-                    .setMultiChoiceItems(labels, checked,
-                            (dialog, which, isChecked) -> checked[which] = isChecked)
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Continue", (dialog, which) -> {
-                        boolean appSettings = false;
-                        boolean notifications = false;
-                        boolean nowBar = false;
-                        boolean authentication = false;
-                        for (int i = 0; i < present.size(); i++) {
-                            if (!checked[i]) continue;
-                            String section = present.get(i);
-                            if (SettingsTransfer.SECTION_APP_SETTINGS.equals(section)) {
-                                appSettings = true;
-                            } else if (SettingsTransfer.SECTION_NOTIFICATIONS.equals(section)) {
-                                notifications = true;
-                            } else if (SettingsTransfer.SECTION_NOW_BAR.equals(section)) {
-                                nowBar = true;
-                            } else if (SettingsTransfer.SECTION_AUTHENTICATION.equals(section)) {
-                                authentication = true;
-                            }
-                        }
-                        if (!(appSettings || notifications || nowBar || authentication)) {
-                            Toast.makeText(requireContext(),
-                                    "Select at least one section to import.",
-                                    Toast.LENGTH_LONG).show();
-                            return;
-                        }
-                        if (authentication) {
-                            confirmSensitiveImport(document, appSettings, notifications, nowBar,
-                                    true);
-                        } else {
-                            finishImport(document, appSettings, notifications, nowBar, false);
-                        }
-                    })
-                    .show();
-        }
-
-        private void confirmSensitiveImport(SettingsTransfer.Document document,
-                boolean appSettings, boolean notifications, boolean nowBar,
-                boolean authentication) {
-            new AlertDialog.Builder(requireContext())
-                    .setTitle("Import authentication?")
-                    .setMessage(SettingsTransfer.SECURITY_WARNING
-                            + "\n\nThis replaces ChatGPT sign-in on this device with the tokens "
-                            + "from the file.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Import anyway", (dialog, which) ->
-                            finishImport(document, appSettings, notifications, nowBar,
-                                    authentication))
-                    .show();
-        }
-
-        private void finishImport(SettingsTransfer.Document document, boolean appSettings,
-                boolean notifications, boolean nowBar, boolean authentication) {
-            try {
-                SettingsTransferStore.ApplyResult result = SettingsTransferStore.apply(
-                        requireContext(), document, appSettings, notifications, nowBar,
-                        authentication);
-                pendingImportDocument = null;
-                StringBuilder message = new StringBuilder("Imported ");
-                for (int i = 0; i < result.appliedSections.size(); i++) {
-                    if (i > 0) message.append(", ");
-                    message.append(SettingsTransfer.sectionTitle(result.appliedSections.get(i)));
-                }
-                message.append('.');
-                if (result.authenticationImported) {
-                    message.append(" Authentication replaced — keep the file private.");
-                }
-                Toast.makeText(requireContext(), message.toString(), Toast.LENGTH_LONG).show();
-                requireActivity().recreate();
-            } catch (Exception exception) {
-                Toast.makeText(requireContext(),
-                        exception.getMessage() == null || exception.getMessage().isEmpty()
-                                ? "Could not import transfer file."
-                                : exception.getMessage(),
-                        Toast.LENGTH_LONG).show();
-            }
-        }
     }
 }

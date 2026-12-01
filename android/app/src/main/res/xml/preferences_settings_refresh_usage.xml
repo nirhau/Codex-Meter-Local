@@ -45,11 +45,7 @@
             android:key="dashboard_usage_credits"
             android:summary="Hidden automatically at a zero or negative balance"
             android:title="Usage-credit balance" />
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="dashboard_usage_history"
-            android:summary="Shown only when a 5-hour or weekly window is available"
-            android:title="Usage history" />
+
         <SwitchPreferenceCompat
             android:defaultValue="true"
             android:key="dashboard_reset_credits"

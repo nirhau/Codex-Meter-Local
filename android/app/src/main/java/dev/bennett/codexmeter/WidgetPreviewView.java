@@ -81,7 +81,7 @@ public final class WidgetPreviewView extends View {
             text(canvas, "↻", width - (18.0f * f), f5 + (1.0f * f), 22.0f * f, iRgb2, Paint.Align.RIGHT, true);
         }
         boolean z = this.options.showTitle || this.options.showPlan || this.options.showRefresh;
-        boolean z2 = this.options.showResetCredits || this.options.showResetAction;
+        boolean z2 = this.options.showResetCredits;
         float f6 = 14.0f * f;
         if (this.options.showUpdated) {
             f6 += 18.0f * f;
@@ -268,21 +268,9 @@ public final class WidgetPreviewView extends View {
 
     private void drawResetCredits(Canvas canvas, float f, float f2, float f3, int i, int i2, int i3, boolean z) {
         float f4 = getResources().getDisplayMetrics().density;
-        float f5 = f3 - (13.0f * f4);
-        float f6 = this.options.showResetAction ? 78.0f * f4 : 0.0f;
-        if (this.options.showResetCredits) {
-            text(canvas, "2 resets · expires in 3d", f, f5 + (4.0f * f4), 10.0f * f4, i2, Paint.Align.LEFT, false);
-        }
-        if (this.options.showResetAction) {
-            RectF rectF = new RectF(f2 - f6, f5 - (14.0f * f4), f2, (14.0f * f4) + f5);
-            this.paint.setStyle(Paint.Style.FILL);
-            this.paint.setColor(z ? Color.argb(38, 255, 255, 255) : Color.argb(24, 0, 0, 0));
-            canvas.drawRoundRect(rectF, 14.0f * f4, 14.0f * f4, this.paint);
-            text(canvas, "Use reset", rectF.centerX(), f5 + (4.0f * f4), 10.0f * f4, i, Paint.Align.CENTER, true);
-            if (!this.options.showResetCredits) {
-                text(canvas, "2 resets available", f, f5 + (4.0f * f4), 10.0f * f4, i2, Paint.Align.LEFT, false);
-            }
-        }
+        float baseline = f3 - (9.0f * f4);
+        text(canvas, "2 resets · expires in 3d", f, baseline, 10.0f * f4,
+                i2, Paint.Align.LEFT, false);
     }
 
     private float graphicFactor() {

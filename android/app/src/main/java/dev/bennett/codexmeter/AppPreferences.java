@@ -2,7 +2,6 @@ package dev.bennett.codexmeter;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import dev.bennett.codexmeter.wear.PhoneWearSync;
 import org.json.JSONObject;
 
 /* JADX INFO: loaded from: classes.dex */
@@ -16,9 +15,7 @@ public final class AppPreferences {
     private static final String KEY_DASHBOARD_RESET_CREDITS = "dashboard_reset_credits";
     private static final String KEY_DASHBOARD_SECTION_ORDER = "dashboard_section_order";
     private static final String KEY_DASHBOARD_USAGE_CREDITS = "dashboard_usage_credits";
-    private static final String KEY_DASHBOARD_USAGE_HISTORY = "dashboard_usage_history";
     private static final String KEY_DASHBOARD_WEEKLY = "dashboard_weekly";
-    private static final String KEY_HISTORY_SECTION_OVERRIDES = "history_section_overrides";
     private static final String KEY_MATERIAL_YOU = "material_you";
     private static final String KEY_ERROR = "last_error";
     private static final String KEY_ERROR_AT = "last_error_at";
@@ -36,9 +33,6 @@ public final class AppPreferences {
     private static final String KEY_RESET_ERROR_AT = "reset_credits_error_at";
     private static final String KEY_SCHEDULER_ERROR = "scheduler_error";
     private static final String KEY_SNAPSHOT = "last_snapshot";
-    private static final String KEY_HISTORY_FIVE_HOUR = "usage_history_five_hour";
-    private static final String KEY_HISTORY_WEEKLY = "usage_history_weekly";
-    private static final String KEY_HISTORY_MONTHLY = "usage_history_monthly";
     private static final long OAUTH_STALE_AFTER_MS = 720000;
     private static final String PREFS = "codex_meter_settings_v1";
 
@@ -76,14 +70,9 @@ public final class AppPreferences {
     public static void clearSnapshot(Context context) {
         prefs(context).edit().remove(KEY_SNAPSHOT).remove(KEY_ERROR).remove(KEY_ERROR_AT)
                 .remove(KEY_RESET_CREDITS).remove(KEY_RESET_ERROR).remove(KEY_RESET_ERROR_AT)
-                .remove(KEY_HISTORY_FIVE_HOUR).remove(KEY_HISTORY_WEEKLY)
-                .remove(KEY_HISTORY_MONTHLY)
                 .remove(KEY_REFRESH_FAILURES).apply();
-        NowBarManager.stop(context);
-        NowBarPreferences.clearSuppression(context);
         ResetNotificationManager.clearState(context);
         ResetCreditExpiryScheduler.cancelAll(context);
-        PhoneWearSync.pushUsage(context, null);
     }
 
     public static void setLastError(Context context, String str) {
@@ -96,37 +85,6 @@ public final class AppPreferences {
 
     public static void clearLastError(Context context) {
         prefs(context).edit().remove(KEY_ERROR).remove(KEY_ERROR_AT).apply();
-    }
-
-    public static UsageHistory loadUsageHistory(Context context, String kind) {
-        String stored = prefs(context).getString(historyKey(kind), null);
-        if (stored == null || stored.isEmpty()) return UsageHistory.empty(kind);
-        try {
-            return UsageHistory.fromJson(new JSONObject(stored), kind);
-        } catch (Exception ignored) {
-            return UsageHistory.empty(kind);
-        }
-    }
-
-    public static boolean saveUsageHistory(Context context, UsageHistory history) {
-        if (history == null) return false;
-        try {
-            return prefs(context).edit()
-                    .putString(historyKey(history.kind), history.toJson().toString()).commit();
-        } catch (Exception ignored) {
-            return false;
-        }
-    }
-
-    public static void clearUsageHistory(Context context) {
-        prefs(context).edit().remove(KEY_HISTORY_FIVE_HOUR).remove(KEY_HISTORY_WEEKLY)
-                .remove(KEY_HISTORY_MONTHLY).apply();
-    }
-
-    private static String historyKey(String kind) {
-        if (UsageHistory.WEEKLY.equals(kind)) return KEY_HISTORY_WEEKLY;
-        if (UsageHistory.MONTHLY.equals(kind)) return KEY_HISTORY_MONTHLY;
-        return KEY_HISTORY_FIVE_HOUR;
     }
 
     public static String getLastError(Context context) {
@@ -310,14 +268,6 @@ public final class AppPreferences {
         prefs(context).edit().putBoolean(KEY_DASHBOARD_USAGE_CREDITS, show).apply();
     }
 
-    public static boolean showDashboardUsageHistory(Context context) {
-        return prefs(context).getBoolean(KEY_DASHBOARD_USAGE_HISTORY, true);
-    }
-
-    public static void setShowDashboardUsageHistory(Context context, boolean show) {
-        prefs(context).edit().putBoolean(KEY_DASHBOARD_USAGE_HISTORY, show).apply();
-    }
-
     public static boolean showDashboardResetCredits(Context context) {
         return prefs(context).getBoolean(KEY_DASHBOARD_RESET_CREDITS, true);
     }
@@ -348,31 +298,9 @@ public final class AppPreferences {
                 DashboardSections.setHidden(getDashboardHiddenSections(context), key, hidden));
     }
 
-    /** Usage-history highlight overrides as a {@link HistorySections} CSV. */
-    public static String getHistorySectionOverrides(Context context) {
-        return prefs(context).getString(KEY_HISTORY_SECTION_OVERRIDES, "");
-    }
-
-    public static void setHistorySectionOverrides(Context context, String overridesCsv) {
-        if (overridesCsv == null || overridesCsv.trim().isEmpty()) {
-            prefs(context).edit().remove(KEY_HISTORY_SECTION_OVERRIDES).apply();
-        } else {
-            prefs(context).edit().putString(KEY_HISTORY_SECTION_OVERRIDES, overridesCsv).apply();
-        }
-    }
-
-    public static boolean isHistorySectionVisible(Context context, String key) {
-        return HistorySections.isVisible(getHistorySectionOverrides(context), key);
-    }
-
-    public static void setHistorySectionVisible(Context context, String key, boolean visible) {
-        setHistorySectionOverrides(context,
-                HistorySections.setVisible(getHistorySectionOverrides(context), key, visible));
-    }
-
     public static void setDashboardVisibility(Context context, boolean fiveHour,
             boolean weekly, boolean monthly, boolean additionalLimits, boolean usageCredits,
-            boolean resetCredits, boolean usageHistory) {
+            boolean resetCredits) {
         prefs(context).edit()
                 .putBoolean(KEY_DASHBOARD_FIVE_HOUR, fiveHour)
                 .putBoolean(KEY_DASHBOARD_WEEKLY, weekly)
@@ -380,7 +308,6 @@ public final class AppPreferences {
                 .putBoolean(KEY_DASHBOARD_ADDITIONAL_LIMITS, additionalLimits)
                 .putBoolean(KEY_DASHBOARD_USAGE_CREDITS, usageCredits)
                 .putBoolean(KEY_DASHBOARD_RESET_CREDITS, resetCredits)
-                .putBoolean(KEY_DASHBOARD_USAGE_HISTORY, usageHistory)
                 .apply();
     }
 
@@ -547,7 +474,8 @@ public final class AppPreferences {
     private static WidgetOptions normalizeLoaded(WidgetOptions options) {
         return new WidgetOptions(options.layout, WidgetOptions.DENSITY_AUTO,
                 WidgetOptions.SURFACE_ONE_UI, "auto", options.theme, options.accent,
-                options.opacity, WidgetOptions.widgetResetMode(options.resetMode), options.displayMode, options.metricMode,
+                options.opacity, WidgetOptions.widgetResetMode(options.resetMode),
+                options.displayMode, options.metricMode,
                 false, false, false, false, false, false)
                 .withPercentSymbol(options.showPercentSymbol)
                 .withVisibleMeters(options.visibleMeters);
@@ -603,44 +531,6 @@ public final class AppPreferences {
             editorEdit.remove(str + str2);
         }
         editorEdit.apply();
-    }
-
-    public static LockWidgetOptions loadLockWidgetOptions(Context context, int i) {
-        if (i == 0) {
-            return LockWidgetOptions.defaults();
-        }
-        SharedPreferences sharedPreferencesPrefs = prefs(context);
-        String str = "lock_widget_" + i + "_";
-        return new LockWidgetOptions(
-                sharedPreferencesPrefs.getString(str + "metric_mode", "both"),
-                sharedPreferencesPrefs.getBoolean(str + "show_reset_credits", false),
-                sharedPreferencesPrefs.getBoolean(str + "show_reset_action", false),
-                sharedPreferencesPrefs.getBoolean(str + "show_countdown", true),
-                sharedPreferencesPrefs.getString(str + "visible_meters", ""));
-    }
-
-    public static void saveLockWidgetOptions(Context context, int i, LockWidgetOptions lockWidgetOptions) {
-        if (i != 0 && lockWidgetOptions != null) {
-            String str = "lock_widget_" + i + "_";
-            prefs(context).edit()
-                    .putString(str + "metric_mode", lockWidgetOptions.metricMode)
-                    .putBoolean(str + "show_reset_credits", lockWidgetOptions.showResetCredits)
-                    .putBoolean(str + "show_reset_action", lockWidgetOptions.showResetAction)
-                    .putBoolean(str + "show_countdown", lockWidgetOptions.showCountdown)
-                    .putString(str + "visible_meters", lockWidgetOptions.visibleMeters)
-                    .apply();
-        }
-    }
-
-    public static void deleteLockWidgetOptions(Context context, int i) {
-        String str = "lock_widget_" + i + "_";
-        prefs(context).edit()
-                .remove(str + "metric_mode")
-                .remove(str + "show_reset_credits")
-                .remove(str + "show_reset_action")
-                .remove(str + "show_countdown")
-                .remove(str + "visible_meters")
-                .apply();
     }
 
     public static void setOAuthPending(Context context, boolean z, String str) {

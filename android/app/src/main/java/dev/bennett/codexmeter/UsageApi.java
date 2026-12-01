@@ -2,11 +2,9 @@ package dev.bennett.codexmeter;
 
 import android.content.Context;
 import android.os.SystemClock;
-import dev.bennett.codexmeter.wear.PhoneWearSync;
 import java.net.CookieHandler;
 import java.net.CookieManager;
 import java.net.CookiePolicy;
-import java.net.URI;
 import javax.net.ssl.HttpsURLConnection;
 
 /* JADX INFO: loaded from: classes.dex */
@@ -57,9 +55,6 @@ public final class UsageApi {
                 if (!AppPreferences.saveSnapshot(context, usageSnapshot)) {
                     throw new Exception("Usage was received, but it could not be saved on this device.");
                 }
-                UsageHistoryRecorder.record(context, usageSnapshot);
-                PhoneWearSync.pushUsage(context, usageSnapshot);
-                NowBarManager.onUsageUpdated(context, usageSnapshot);
                 ResetNotificationManager.onUsageUpdated(context, previousSnapshot, usageSnapshot);
                 try {
                     ResetAlertScheduler.scheduleFromSnapshot(context, usageSnapshot);
@@ -106,15 +101,14 @@ public final class UsageApi {
     }
 
     private static Response requestUsage(Context context, AuthTokens authTokens) throws Exception {
-        HttpsURLConnection httpsURLConnection = (HttpsURLConnection) URI.create(AppConstants.USAGE_URL).toURL().openConnection();
+        HttpsURLConnection httpsURLConnection = (HttpsURLConnection) new java.net.URL(AppConstants.USAGE_URL).openConnection();
         long started = SystemClock.elapsedRealtime();
         DiagnosticLog.info(context, "network", "request_started",
                 "operation", "usage",
                 "method", "GET",
-                "url", DiagnosticSanitizer.safeUrl(AppConstants.USAGE_URL));
+                "url", AppConstants.USAGE_URL);
         try {
             applyHeaders(httpsURLConnection, authTokens);
-            httpsURLConnection.setRequestMethod("GET");
             int responseCode = httpsURLConnection.getResponseCode();
             String body = OAuthClient.readBody(httpsURLConnection, responseCode);
             DiagnosticLog.info(context, "network", "request_finished",

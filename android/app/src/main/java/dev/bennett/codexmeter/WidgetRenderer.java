@@ -45,12 +45,10 @@ public final class WidgetRenderer {
                 int[] appWidgetIds = appWidgetManager.getAppWidgetIds(new ComponentName(context, (Class<?>) CodexUsageWidget.class));
                 int length = appWidgetIds.length;
                 DiagnosticLog.info(context, "widget", "update_all_started",
-                        "home_widget_count", length,
-                        "lock_widget_count", SamsungLockWidgetSupport.countAll(context));
+                        "home_widget_count", length);
                 for (int i = GRAPHIC_STANDARD; i < length; i += GRAPHIC_LARGE) {
                     update(context, appWidgetManager, appWidgetIds[i]);
                 }
-                SamsungLockWidgetSupport.updateAll(context);
                 DiagnosticLog.info(context, "widget", "update_all_finished");
             } catch (RuntimeException e) {
                 DiagnosticLog.error(context, "widget", "update_all_failed", e);
@@ -189,7 +187,7 @@ public final class WidgetRenderer {
         } else if (STYLE_BATTERY_LIST.equals(str)) {
             renderBatteryList(context, remoteViews, widgetOptions, zChooseDark, slots,
                     currentWidth(context, bundle));
-            applyBatteryFooter(context, remoteViews, zChooseDark,
+            applyBatteryFooter(context, remoteViews, widgetStateFrom, zChooseDark,
                     currentWidth(context, bundle), currentHeight(context, bundle));
         } else if (WidgetOptions.STYLE_DIALS.equals(str)) {
             renderGraphic(context, remoteViews, widgetOptions, zChooseDark, widgetStateFrom, false, i2, slots);
@@ -199,7 +197,7 @@ public final class WidgetRenderer {
             renderBars(context, remoteViews, widgetOptions, zChooseDark, widgetStateFrom, bundle, slots);
         }
         applySlotVisibility(remoteViews, str, slots);
-        applyResetCreditRow(context, remoteViews, i, widgetOptions, zChooseDark, str);
+        applyResetCreditRow(context, remoteViews, widgetOptions, zChooseDark, str);
         return remoteViews;
     }
 
@@ -311,13 +309,6 @@ public final class WidgetRenderer {
                             .setData(widgetUri(i, "root-refresh"))
                             .putExtra("appWidgetId", i),
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        } else if (WidgetOptions.TAP_USE_RESET.equals(tapAction)) {
-            rootAction = PendingIntent.getActivity(context, 74000 + i,
-                    new Intent(context, (Class<?>) ResetCreditActivity.class)
-                            .setAction("dev.bennett.codexmeter.action.WIDGET_RESET")
-                            .setData(widgetUri(i, "root-reset"))
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         } else {
             rootAction = PendingIntent.getActivity(context, 74000 + i,
                     new Intent(context, (Class<?>) MainActivity.class)
@@ -334,14 +325,7 @@ public final class WidgetRenderer {
                                 .setData(widgetUri(i, "refresh"))
                                 .putExtra("appWidgetId", i),
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-        remoteViews.setOnClickPendingIntent(R.id.reset_credit_button,
-                PendingIntent.getActivity(context, 76000 + i,
-                        new Intent(context, (Class<?>) ResetCreditActivity.class)
-                                .setAction("dev.bennett.codexmeter.action.WIDGET_RESET")
-                                .setData(widgetUri(i, "reset"))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                                        | Intent.FLAG_ACTIVITY_CLEAR_TOP),
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+
     }
 
     private static Uri widgetUri(int appWidgetId, String action) {
@@ -648,26 +632,23 @@ public final class WidgetRenderer {
         remoteViews.setViewVisibility(R.id.secondary_reset, View.GONE);
     }
 
-    private static void applyBatteryFooter(Context context, RemoteViews views,
-            boolean dark, int width, int height) {
-        boolean visible = width >= 180 && height >= 180;
-        views.setViewVisibility(R.id.battery_footer, visible ? View.VISIBLE : View.GONE);
-        boolean signedIn = SecureTokenStore.isSignedIn(context);
-        views.setViewVisibility(R.id.refresh_button, signedIn ? View.VISIBLE : View.GONE);
-        UsageSnapshot snapshot = signedIn ? AppPreferences.loadSnapshot(context) : null;
-        long now = System.currentTimeMillis();
-        String text = snapshot != null && snapshot.fetchedAtMillis > 0
-                ? "Updated " + UsageFormat.widgetUpdatedAt(context, snapshot.fetchedAtMillis, now)
-                : signedIn ? "Waiting for update" : "Sign in for updates";
-        views.setTextViewText(R.id.updated_label, text);
-        views.setTextColor(R.id.updated_label, mutedColor(dark));
-    }
-
-
     private static String meterDescription(MeterSlot slot) {
         if (WidgetMeters.FIVE_HOUR.equals(slot.key)) return "5-hour quota";
         if (WidgetMeters.RESET_CREDITS.equals(slot.key)) return "Available Codex reset credits";
         return slot.label;
+    }
+
+    private static void applyBatteryFooter(Context context, RemoteViews views, WidgetState state,
+            boolean dark, int width, int height) {
+        boolean visible = width >= 180 && height >= 180;
+        views.setViewVisibility(R.id.battery_footer, visible ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.refresh_button, state.signedIn ? View.VISIBLE : View.GONE);
+        long now = System.currentTimeMillis();
+        String text = state.lastSuccessfulUpdate > 0
+                ? "Updated " + UsageFormat.widgetUpdatedAt(context, state.lastSuccessfulUpdate, now)
+                : state.signedIn ? "Waiting for update" : "Sign in for updates";
+        views.setTextViewText(R.id.updated_label, text);
+        views.setTextColor(R.id.updated_label, mutedColor(dark));
     }
 
     private static String percentText(int value) {
@@ -743,9 +724,7 @@ public final class WidgetRenderer {
                 || (WidgetMeters.isLimitKey(key) && !WidgetMeters.isLimitPrimary(key))
                 ? R.drawable.ic_oui_calendar_week
                 : R.drawable.ic_oui_time;
-        if (WidgetMeters.NEXT_RESET.equals(key)) {
-            icon = R.drawable.ic_oui_alarm;
-        } else if (WidgetMeters.RESET_CREDITS.equals(key)) {
+        if (WidgetMeters.RESET_CREDITS.equals(key)) {
             icon = R.drawable.ic_oui_refresh;
         }
         return new MeterSlot(key, label, icon, -1, "—", "—", 100, true);
@@ -769,10 +748,6 @@ public final class WidgetRenderer {
                     R.drawable.ic_oui_calendar_week, state.secondaryValue,
                     dialValue(state.secondaryValue, options.showPercentSymbol), state.secondaryShort,
                     100, true, resetAt);
-        }
-        if (WidgetMeters.NEXT_RESET.equals(key)) {
-            return new MeterSlot(key, "Reset", R.drawable.ic_oui_alarm, state.nextResetProgress,
-                    state.nextResetText, state.nextResetText, 100, false);
         }
         if (WidgetMeters.RESET_CREDITS.equals(key)) {
             if (resetCount < 0) return null;
@@ -830,40 +805,32 @@ public final class WidgetRenderer {
         }
     }
 
-    private static void applyResetCreditRow(Context context, RemoteViews remoteViews, int i, WidgetOptions widgetOptions, boolean z, String str) {
-        String str2;
-        boolean zEquals = STYLE_MICRO.equals(str) || STYLE_BATTERY_LIST.equals(str);
-        boolean z2 = widgetOptions.showResetCredits || widgetOptions.showResetAction;
-        if (zEquals || !z2) {
-            remoteViews.setViewVisibility(R.id.reset_credit_row, 8);
+    private static void applyResetCreditRow(Context context, RemoteViews views,
+            WidgetOptions options, boolean dark, String style) {
+        if (STYLE_MICRO.equals(style) || STYLE_BATTERY_LIST.equals(style)
+                || !options.showResetCredits) {
+            views.setViewVisibility(R.id.reset_credit_row, View.GONE);
             return;
         }
-        ResetCreditsSnapshot resetCreditsSnapshotLoadResetCredits = AppPreferences.loadResetCredits(context);
-        int i2 = resetCreditsSnapshotLoadResetCredits == null ? GRAPHIC_STANDARD : resetCreditsSnapshotLoadResetCredits.availableCount;
-        long jCurrentTimeMillis = System.currentTimeMillis();
-        long jNextExpiryMillis = resetCreditsSnapshotLoadResetCredits == null ? 0L : resetCreditsSnapshotLoadResetCredits.nextExpiryMillis(jCurrentTimeMillis);
-        boolean z3 = widgetOptions.showResetCredits;
-        boolean z4 = widgetOptions.showResetAction && i2 > 0 && SecureTokenStore.isSignedIn(context);
-        if (!z3 && !z4) {
-            remoteViews.setViewVisibility(R.id.reset_credit_row, 8);
-            return;
-        }
-        remoteViews.setViewVisibility(R.id.reset_credit_row, GRAPHIC_STANDARD);
-        remoteViews.setViewVisibility(R.id.reset_credit_info, z3 ? GRAPHIC_STANDARD : 8);
-        remoteViews.setViewVisibility(R.id.reset_credit_button, z4 ? GRAPHIC_STANDARD : 8);
-        if (i2 <= 0) {
-            str2 = "No reset credits";
-        } else if (jNextExpiryMillis > 0) {
-            str2 = i2 + " reset" + (i2 == GRAPHIC_LARGE ? "" : "s") + " · expires " + UsageFormat.relative(jNextExpiryMillis, jCurrentTimeMillis);
+        ResetCreditsSnapshot snapshot = AppPreferences.loadResetCredits(context);
+        long now = System.currentTimeMillis();
+        long expiry = snapshot == null ? 0L : snapshot.nextExpiryMillis(now);
+        String label;
+        if (snapshot == null) {
+            label = "Reset credits unavailable";
+        } else if (snapshot.availableCount == 0) {
+            label = "No reset credits";
         } else {
-            str2 = i2 + " reset" + (i2 == GRAPHIC_LARGE ? "" : "s") + " available";
+            int count = snapshot.availableCount;
+            String inventory = count + (count == 1 ? " reset" : " resets");
+            label = expiry > 0L
+                    ? inventory + " · expires " + UsageFormat.relative(expiry, now)
+                    : inventory + " available";
         }
-        remoteViews.setTextViewText(R.id.reset_credit_info, str2);
-        remoteViews.setTextColor(R.id.reset_credit_info, mutedColor(z));
-        remoteViews.setTextViewText(R.id.reset_credit_button, i2 > GRAPHIC_LARGE ? "Use reset (" + i2 + ")" : "Use reset");
-        remoteViews.setTextColor(R.id.reset_credit_button, WidgetGraphics.mainTextColor(z));
-        remoteViews.setInt(R.id.reset_credit_button, "setBackgroundResource", z ? R.drawable.widget_action_dark : R.drawable.widget_action_light);
-        remoteViews.setContentDescription(R.id.reset_credit_button, "Use one Codex reset credit. " + str2);
+        views.setViewVisibility(R.id.reset_credit_row, View.VISIBLE);
+        views.setViewVisibility(R.id.reset_credit_info, View.VISIBLE);
+        views.setTextViewText(R.id.reset_credit_info, label);
+        views.setTextColor(R.id.reset_credit_info, mutedColor(dark));
     }
 
     private static int progressResource(String str, boolean z) {
@@ -1039,20 +1006,20 @@ public final class WidgetRenderer {
         /** "Week" or "Month" — the long-cadence window filling the secondary slot. */
         final String secondaryName;
         final String updated;
-        final String nextResetText;
-        final int nextResetProgress;
+        final long lastSuccessfulUpdate;
+        final boolean signedIn;
 
         WidgetState(String str, int i, int i2, String str2, String str3, String str4,
                 String str5, String str6, String str7, String str8, String str9,
-                String str10, String str11, String nextResetText, int nextResetProgress) {
+                String str10, String str11) {
             this(str, i, i2, str2, str3, str4, str5, str6, str7, str8, str9, str10, str11,
-                    nextResetText, nextResetProgress, "Week");
+                    "Week", 0L, false);
         }
 
         WidgetState(String str, int i, int i2, String str2, String str3, String str4,
                 String str5, String str6, String str7, String str8, String str9,
-                String str10, String str11, String nextResetText, int nextResetProgress,
-                String secondaryName) {
+                String str10, String str11, String secondaryName, long lastSuccessfulUpdate,
+                boolean signedIn) {
             this.plan = str;
             this.primaryValue = i;
             this.secondaryValue = i2;
@@ -1066,8 +1033,8 @@ public final class WidgetRenderer {
             this.secondaryShortReset = str9;
             this.combinedReset = str10;
             this.updated = str11;
-            this.nextResetText = nextResetText;
-            this.nextResetProgress = Math.max(0, Math.min(100, nextResetProgress));
+            this.lastSuccessfulUpdate = lastSuccessfulUpdate;
+            this.signedIn = signedIn;
             this.secondaryName = secondaryName == null ? "Week" : secondaryName;
         }
 
@@ -1077,14 +1044,14 @@ public final class WidgetRenderer {
             UsageSnapshot usageSnapshotLoadSnapshot = AppPreferences.loadSnapshot(context);
             long jCurrentTimeMillis = System.currentTimeMillis();
             if (!zIsSignedIn) {
-                return new WidgetState("", -1, -1, "Sign in", "—", "SIGN IN", "—", "Open the app to connect ChatGPT", "", "Tap to connect", "", "Open the app to connect ChatGPT", "Tap anywhere to sign in", "—", 0);
+                return new WidgetState("", -1, -1, "Sign in", "—", "SIGN IN", "—", "Open the app to connect ChatGPT", "", "Tap to connect", "", "Open the app to connect ChatGPT", "Tap anywhere to sign in");
             }
             if (usageSnapshotLoadSnapshot == null) {
                 String lastError = AppPreferences.getLastError(context);
                 if (lastError.isEmpty()) {
                     lastError = "Tap refresh to load usage";
                 }
-                return new WidgetState("", -1, -1, "Loading…", "—", "…", "—", lastError, "", lastError, "", lastError, "Waiting for the first update", "—", 0);
+                return new WidgetState("", -1, -1, "Loading…", "—", "…", "—", lastError, "", lastError, "", lastError, "Waiting for the first update", "Week", 0L, true);
             }
             boolean zEquals = WidgetOptions.DISPLAY_USED.equals(widgetOptions.displayMode);
             // The secondary slot follows the account's long-cadence window: weekly on paid
@@ -1122,59 +1089,15 @@ public final class WidgetRenderer {
             if (!AppPreferences.getLastError(context).isEmpty() && jCurrentTimeMillis - usageSnapshotLoadSnapshot.fetchedAtMillis > TimeUnit.MINUTES.toMillis(20L)) {
                 str2 = str2 + " · refresh issue";
             }
-            ResetCountdown countdown = nextReset(usageSnapshotLoadSnapshot, jCurrentTimeMillis);
             return new WidgetState(strPlanLabel, iValue, iValue2, strPercent, strPercent2,
                     strPercent3, strPercent4, strReset, strReset2, strShortReset,
-                    strShortReset2, str, str2, countdown.text, countdown.progress,
-                    secondaryName);
+                    strShortReset2, str, str2,
+                    secondaryName, usageSnapshotLoadSnapshot.fetchedAtMillis, true);
         }
 
         static WidgetState error(String str) {
             return new WidgetState("", -1, -1, "—", "—", "—", "—", str, "", str,
-                    "", str, "Open the app", "—", 0);
-        }
-
-        private static ResetCountdown nextReset(UsageSnapshot snapshot, long now) {
-            UsageWindow fiveHour = snapshot == null ? null : snapshot.fiveHour;
-            UsageWindow longWindow = snapshot == null ? null : snapshot.longWindow();
-            long fiveHourReset = (fiveHour != null && fiveHour.showsResetCountdown())
-                    ? resetAt(fiveHour, snapshot.fetchedAtMillis) : 0L;
-            long longReset = (longWindow != null && longWindow.showsResetCountdown())
-                    ? resetAt(longWindow, snapshot.fetchedAtMillis) : 0L;
-            long resetAt;
-            long windowDuration;
-            if (fiveHourReset > now && (longReset <= now || fiveHourReset <= longReset)) {
-                resetAt = fiveHourReset;
-                windowDuration = TimeUnit.HOURS.toMillis(5L);
-            } else if (longReset > now) {
-                resetAt = longReset;
-                windowDuration = Math.max(TimeUnit.DAYS.toMillis(1L),
-                        longWindow.windowSeconds * 1000L);
-            } else {
-                return new ResetCountdown("—", 0);
-            }
-            long remaining = Math.max(0L, resetAt - now);
-            int progress = (int) Math.max(0L, Math.min(100L,
-                    Math.round((remaining * 100.0d) / windowDuration)));
-            String text = UsageFormat.relative(resetAt, now);
-            if (text.startsWith("in ")) {
-                text = text.substring(3);
-            }
-            return new ResetCountdown(text, progress);
-        }
-
-        private static long resetAt(UsageWindow window, long observedAtMillis) {
-            return window == null ? 0L : window.effectiveResetAtMillis(observedAtMillis);
-        }
-
-        private static final class ResetCountdown {
-            final String text;
-            final int progress;
-
-            ResetCountdown(String text, int progress) {
-                this.text = text;
-                this.progress = progress;
-            }
+                    "", str, "Open the app");
         }
 
         private static int value(UsageWindow usageWindow, boolean z) {

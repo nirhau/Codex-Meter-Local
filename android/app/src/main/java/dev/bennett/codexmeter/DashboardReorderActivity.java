@@ -80,7 +80,7 @@ public final class DashboardReorderActivity extends AppCompatActivity {
         TextView note = Ui.text(this,
                 "Changes are saved instantly. Usage-credit balance and reset credits stay hidden "
                         + "when they have nothing to show (zero or below), and 5-hour, weekly, "
-                        + "monthly, and usage-history cards appear only while OpenAI reports data "
+                        + "monthly cards appear only while OpenAI reports data "
                         + "for them — no matter where each card is placed or whether its switch "
                         + "is on.",
                 12.0f, Ui.secondaryText(dark));
@@ -112,9 +112,6 @@ public final class DashboardReorderActivity extends AppCompatActivity {
             } else if (DashboardSections.USAGE_CREDITS.equals(key)) {
                 items.add(new SectionItem(key, "Usage-credit balance",
                         "Hidden automatically at a zero or negative balance"));
-            } else if (DashboardSections.USAGE_HISTORY.equals(key)) {
-                items.add(new SectionItem(key, "Usage history",
-                        "Shown only when a 5-hour or weekly window is available"));
             } else if (DashboardSections.RESET_CREDITS.equals(key)) {
                 items.add(new SectionItem(key, "Reset credits",
                         "Hidden automatically when no resets are available"));
@@ -164,9 +161,6 @@ public final class DashboardReorderActivity extends AppCompatActivity {
         if (DashboardSections.USAGE_CREDITS.equals(key)) {
             return AppPreferences.showDashboardUsageCredits(this);
         }
-        if (DashboardSections.USAGE_HISTORY.equals(key)) {
-            return AppPreferences.showDashboardUsageHistory(this);
-        }
         if (DashboardSections.RESET_CREDITS.equals(key)) {
             return AppPreferences.showDashboardResetCredits(this);
         }
@@ -182,8 +176,6 @@ public final class DashboardReorderActivity extends AppCompatActivity {
             AppPreferences.setShowDashboardMonthly(this, visible);
         } else if (DashboardSections.USAGE_CREDITS.equals(key)) {
             AppPreferences.setShowDashboardUsageCredits(this, visible);
-        } else if (DashboardSections.USAGE_HISTORY.equals(key)) {
-            AppPreferences.setShowDashboardUsageHistory(this, visible);
         } else if (DashboardSections.RESET_CREDITS.equals(key)) {
             AppPreferences.setShowDashboardResetCredits(this, visible);
         } else {

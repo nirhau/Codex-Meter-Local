@@ -12,7 +12,6 @@ import java.util.Locale;
 public final class WidgetMeters {
     public static final String FIVE_HOUR = "five_hour";
     public static final String WEEKLY = "weekly";
-    public static final String NEXT_RESET = "next_reset";
     public static final String RESET_CREDITS = "reset_credits";
 
     /** Internal render styles used by the home widget renderer. */
@@ -37,7 +36,6 @@ public final class WidgetMeters {
         List<String> keys = new ArrayList<>();
         keys.add(FIVE_HOUR);
         keys.add(WEEKLY);
-        keys.add(NEXT_RESET);
         keys.add(RESET_CREDITS);
         return keys;
     }
@@ -132,13 +130,12 @@ public final class WidgetMeters {
     /**
      * Catalog of meters that can be offered in widget config. Model-specific additional limits
      * (for example GPT-5.3-Codex-Spark) stay on the in-app dashboard only — widgets stick to the
-     * Codex 5-hour/weekly windows plus next-reset and reset-credit helpers.
+     * Codex 5-hour/weekly windows and reset credits.
      */
     public static List<String> availableKeys(UsageSnapshot snapshot) {
         LinkedHashSet<String> keys = new LinkedHashSet<>();
         keys.add(FIVE_HOUR);
         keys.add(WEEKLY);
-        keys.add(NEXT_RESET);
         keys.add(RESET_CREDITS);
         return new ArrayList<>(keys);
     }
@@ -354,9 +351,6 @@ public final class WidgetMeters {
         if (WEEKLY.equals(key)) {
             return weeklyMeterIsMonthly(snapshot) ? "Mo" : "Wk";
         }
-        if (NEXT_RESET.equals(key)) {
-            return "Reset";
-        }
         if (RESET_CREDITS.equals(key)) {
             return "Credits";
         }
@@ -380,9 +374,6 @@ public final class WidgetMeters {
         }
         if (WEEKLY.equals(key)) {
             return weeklyMeterIsMonthly(snapshot) ? "Codex · Monthly" : "Codex · Weekly";
-        }
-        if (NEXT_RESET.equals(key)) {
-            return "Next reset";
         }
         if (RESET_CREDITS.equals(key)) {
             return "Reset credits";

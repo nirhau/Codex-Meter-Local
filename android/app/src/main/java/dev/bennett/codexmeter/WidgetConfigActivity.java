@@ -64,7 +64,6 @@ public final class WidgetConfigActivity extends AppCompatActivity {
     private String tapAction = WidgetOptions.TAP_OPEN_APP;
     private final int tapOpenId = View.generateViewId();
     private final int tapRefreshId = View.generateViewId();
-    private final int tapResetId = View.generateViewId();
 
     @Override
     @SuppressLint("RestrictedApi")
@@ -248,14 +247,11 @@ public final class WidgetConfigActivity extends AppCompatActivity {
         group.setOrientation(LinearLayout.VERTICAL);
         group.addView(radioRow(this.tapOpenId, "Open Codex Meter", false));
         group.addView(radioRow(this.tapRefreshId, "Refresh usage", true));
-        group.addView(radioRow(this.tapResetId, "Use reset if available", true));
         card.addView(group);
         group.check(tapActionId(this.tapAction));
         group.setOnCheckedChangeListener((radioGroup, checkedId) -> {
             if (checkedId == this.tapRefreshId) {
                 this.tapAction = WidgetOptions.TAP_REFRESH;
-            } else if (checkedId == this.tapResetId) {
-                this.tapAction = WidgetOptions.TAP_USE_RESET;
             } else {
                 this.tapAction = WidgetOptions.TAP_OPEN_APP;
             }
@@ -312,9 +308,6 @@ public final class WidgetConfigActivity extends AppCompatActivity {
         if (WidgetOptions.TAP_REFRESH.equals(action)) {
             return this.tapRefreshId;
         }
-        if (WidgetOptions.TAP_USE_RESET.equals(action)) {
-            return this.tapResetId;
-        }
         return this.tapOpenId;
     }
 
@@ -358,7 +351,8 @@ public final class WidgetConfigActivity extends AppCompatActivity {
                         Math.max(0, this.resetTimeSpinner.getSelectedItemPosition())],
                 WidgetOptionCatalog.DISPLAY_VALUES[this.displaySpinner.getSelectedItemPosition()],
                 WidgetOptions.METRIC_BOTH,
-                false, false, false, false, false, false)
+                false, false, false, false,
+                this.selectedMeters.contains(WidgetMeters.RESET_CREDITS), false)
                 .withPercentSymbol(this.percentSymbolSwitch == null
                         || this.percentSymbolSwitch.isChecked())
                 .withVisibleMeters(WidgetMeters.serialize(orderedSelectedMeters()));

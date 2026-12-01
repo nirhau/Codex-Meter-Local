@@ -35,7 +35,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
-import dev.bennett.codexmeter.wear.PhoneWearSync;
 
 /* JADX INFO: loaded from: classes.dex */
 public final class MainActivity extends AppCompatActivity {
@@ -70,16 +69,12 @@ public final class MainActivity extends AppCompatActivity {
                     stringExtra2 = booleanExtra ? "Signed in." : "Sign-in failed.";
                 }
                 Toast.makeText(mainActivity, stringExtra2, 1).show();
-                PhoneWearSync.pushAll(MainActivity.this);
                 MainActivity.this.rebuild();
                 return;
             }
             if (AppConstants.ACTION_USAGE_UPDATED.equals(action) || AppConstants.ACTION_RESET_CREDITS_UPDATED.equals(action)) {
                 MainActivity.this.rebuild();
                 return;
-            }
-            if (AppConstants.ACTION_RELEASES_UPDATED.equals(action)) {
-                MainActivity.this.rebuild();
             }
         }
     };
@@ -90,7 +85,6 @@ public final class MainActivity extends AppCompatActivity {
         this.appliedMaterialYou = AppPreferences.isMaterialYouEnabled(this);
         Ui.applySelectedTheme(this);
         super.onCreate(bundle);
-        PhoneWearSync.pushAll(this);
         if (routeToOnboarding(getIntent())) {
             return;
         }
@@ -107,7 +101,6 @@ public final class MainActivity extends AppCompatActivity {
         WidgetUpgradeRepair.runIfNeeded(this);
         rebuild();
         RefreshScheduler.schedulePeriodic(this);
-        ReleaseUpdateScheduler.ensureScheduled(this);
     }
 
     @Override
@@ -172,12 +165,11 @@ public final class MainActivity extends AppCompatActivity {
         intentFilter.addAction(AppConstants.ACTION_OAUTH_RESULT);
         intentFilter.addAction(AppConstants.ACTION_USAGE_UPDATED);
         intentFilter.addAction(AppConstants.ACTION_RESET_CREDITS_UPDATED);
-        intentFilter.addAction(AppConstants.ACTION_RELEASES_UPDATED);
         try {
             if (Build.VERSION.SDK_INT >= 33) {
-                registerReceiver(this.authReceiver, intentFilter, "dev.bennett.codexmeter.permission.INTERNAL", null, 4);
+                registerReceiver(this.authReceiver, intentFilter, AppConstants.INTERNAL_PERMISSION, null, 4);
             } else {
-                registerReceiver(this.authReceiver, intentFilter, "dev.bennett.codexmeter.permission.INTERNAL", null);
+                registerReceiver(this.authReceiver, intentFilter, AppConstants.INTERNAL_PERMISSION, null);
             }
             this.receiverRegistered = true;
         } catch (RuntimeException e) {
@@ -227,7 +219,7 @@ public final class MainActivity extends AppCompatActivity {
             intent.removeExtra("start_sign_in");
         }
         Uri data = intent == null ? null : intent.getData();
-        if (data != null && "codexmeter".equals(data.getScheme()) && "auth".equals(data.getHost())) {
+        if (data != null && "codexmeterlocal".equals(data.getScheme()) && "auth".equals(data.getHost())) {
             if (SecureTokenStore.isSignedIn(this)) {
                 AppPreferences.setOAuthPending(this, false, "");
                 RefreshScheduler.scheduleImmediate(this);
@@ -266,7 +258,7 @@ public final class MainActivity extends AppCompatActivity {
     private static boolean isOAuthReturnIntent(Intent intent) {
         Uri data = intent == null ? null : intent.getData();
         return data != null
-                && "codexmeter".equals(data.getScheme())
+                && "codexmeterlocal".equals(data.getScheme())
                 && "auth".equals(data.getHost())
                 && data.getPath() != null
                 && data.getPath().startsWith("/complete");
@@ -275,11 +267,6 @@ public final class MainActivity extends AppCompatActivity {
     public void rebuild() {
         if (this.content != null) {
             this.content.removeAllViews();
-            GitHubRelease update = UpdatePreferences.availableUpdate(this);
-            if (update != null) {
-                this.content.addView(buildUpdateCard(update));
-                Ui.addSpacer(this.content, 20);
-            }
             LinearLayout dashboard = buildUsageDashboard();
             if (dashboard.getChildCount() > 0) {
                 this.content.addView(dashboard);
@@ -302,36 +289,6 @@ public final class MainActivity extends AppCompatActivity {
                 this.content.addView(empty, new LinearLayout.LayoutParams(-1, -2));
             }
         }
-    }
-
-    private LinearLayout buildUpdateCard(GitHubRelease release) {
-        boolean returnToStable = UpdateChannel.isReturnToStable(release,
-                UpdatePreferences.installedVersion(this));
-        LinearLayout card = Ui.card(this, this.dark);
-        TextView title = Ui.text(this, returnToStable
-                        ? "Return to Codex Meter " + release.version
-                        : "Codex Meter " + release.version + " is ready", 18,
-                Ui.mainText(this.dark));
-        title.setTypeface(Ui.mediumTypeface(this));
-        card.addView(title);
-        TextView summary = Ui.text(this,
-                returnToStable
-                        ? "You are back on the stable channel. The stable APK installs in place "
-                        + "over this alpha build after checksum verification."
-                        : release.prerelease
-                        ? "A signed alpha release is available. The APK will be checksum-verified "
-                        + "before Android asks you to approve installation."
-                        : "A signed GitHub release is available. The APK will be checksum-verified "
-                        + "before Android asks you to approve installation.",
-                13, Ui.secondaryText(this.dark));
-        LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(-1, -2);
-        summaryParams.setMargins(0, Ui.dp(this, 7), 0, Ui.dp(this, 14));
-        card.addView(summary, summaryParams);
-        Button update = Ui.nativePrimaryButton(this, "Review update");
-        update.setOnClickListener(view -> startActivity(new Intent(this, UpdateActivity.class)
-                .putExtra(UpdateActivity.EXTRA_VERSION, release.version)));
-        card.addView(update, new LinearLayout.LayoutParams(-1, Ui.dp(this, 60)));
-        return card;
     }
 
     private void addHeader() {
@@ -382,13 +339,6 @@ public final class MainActivity extends AppCompatActivity {
                     && snapshot.usageCredits.shouldDisplay()) {
                 available.add(DashboardSections.USAGE_CREDITS);
             }
-            // Usage history only appears once at least one window can feed a burn chart.
-            if (AppPreferences.showDashboardUsageHistory(this)
-                    && snapshot.fetchedAtMillis > 0L
-                    && (snapshot.fiveHour != null || snapshot.weekly != null
-                            || snapshot.monthly != null)) {
-                available.add(DashboardSections.USAGE_HISTORY);
-            }
         }
         // Zero available resets always hide the card, even when the Edit dashboard switch is on.
         if (AppPreferences.showDashboardResetCredits(this) && shouldShowResetCreditsCard(snapshot)) {
@@ -411,8 +361,6 @@ public final class MainActivity extends AppCompatActivity {
                 inverted = !inverted;
             } else if (DashboardSections.USAGE_CREDITS.equals(key)) {
                 addDashboardCard(column, buildUsageCreditsCard(snapshot.usageCredits));
-            } else if (DashboardSections.USAGE_HISTORY.equals(key)) {
-                addDashboardCard(column, buildUsageHistoryCard());
             } else if (DashboardSections.RESET_CREDITS.equals(key)) {
                 addDashboardCard(column, buildResetCreditsCard());
             } else {
@@ -462,77 +410,6 @@ public final class MainActivity extends AppCompatActivity {
                         ? R.drawable.ic_oui_calendar_week : R.drawable.ic_oui_time,
                 invertedWave, pace.accelerated);
         card.addView(wave, new LinearLayout.LayoutParams(-1, Ui.dp(this, 103.0f)));
-        return card;
-    }
-
-    private LinearLayout buildUsageHistoryCard() {
-        LinearLayout card = Ui.card(this, this.dark);
-        card.setPadding(Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 12));
-        UsageSnapshot snapshot = AppPreferences.loadSnapshot(this);
-        long now = System.currentTimeMillis();
-        TextView title = Ui.text(this, "Usage history", 18, Ui.mainText(this.dark));
-        title.setTypeface(Ui.mediumTypeface(this));
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
-        titleParams.setMargins(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
-        card.addView(title, titleParams);
-        TextView detail = Ui.text(this,
-                "On-device burn trends improve estimates as samples accumulate.",
-                12, Ui.secondaryText(this.dark));
-        LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(-1, -2);
-        detailParams.setMargins(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4));
-        card.addView(detail, detailParams);
-
-        // Windows still waiting for usage data would only render a blank "Waiting for usage
-        // data" chart, so they are dropped from the card until OpenAI reports them.
-        boolean hasCharts = false;
-        UsageWindow fiveWindow = snapshot == null ? null : snapshot.fiveHour;
-        if (fiveWindow != null && snapshot.fetchedAtMillis > 0L) {
-            UsageBurnChartView fiveChart = new UsageBurnChartView(this);
-            fiveChart.setData("5-hour", fiveWindow,
-                    AppPreferences.loadUsageHistory(this, UsageHistory.FIVE_HOUR),
-                    snapshot.fetchedAtMillis,
-                    UsagePacePreferences.assess(this, snapshot, fiveWindow, now));
-            card.addView(fiveChart, new LinearLayout.LayoutParams(-1, Ui.dp(this, 126)));
-            hasCharts = true;
-        }
-
-        UsageWindow weeklyWindow = snapshot == null ? null : snapshot.weekly;
-        if (weeklyWindow != null && snapshot.fetchedAtMillis > 0L) {
-            UsageBurnChartView weeklyChart = new UsageBurnChartView(this);
-            weeklyChart.setData("Weekly", weeklyWindow,
-                    AppPreferences.loadUsageHistory(this, UsageHistory.WEEKLY),
-                    snapshot.fetchedAtMillis,
-                    UsagePacePreferences.assess(this, snapshot, weeklyWindow, now));
-            card.addView(weeklyChart, new LinearLayout.LayoutParams(-1, Ui.dp(this, 126)));
-            hasCharts = true;
-        }
-
-        UsageWindow monthlyWindow = snapshot == null ? null : snapshot.monthly;
-        if (monthlyWindow != null && snapshot.fetchedAtMillis > 0L) {
-            UsageBurnChartView monthlyChart = new UsageBurnChartView(this);
-            monthlyChart.setData("Monthly", monthlyWindow,
-                    AppPreferences.loadUsageHistory(this, UsageHistory.MONTHLY),
-                    snapshot.fetchedAtMillis,
-                    UsagePacePreferences.assess(this, snapshot, monthlyWindow, now));
-            card.addView(monthlyChart, new LinearLayout.LayoutParams(-1, Ui.dp(this, 126)));
-            hasCharts = true;
-        }
-
-        if (!hasCharts) {
-            TextView waiting = Ui.text(this,
-                    "Charts appear once OpenAI reports your 5-hour, weekly, or monthly usage windows.",
-                    12, Ui.secondaryText(this.dark));
-            LinearLayout.LayoutParams waitingParams = new LinearLayout.LayoutParams(-1, -2);
-            waitingParams.setMargins(Ui.dp(this, 10), Ui.dp(this, 8),
-                    Ui.dp(this, 10), Ui.dp(this, 8));
-            card.addView(waiting, waitingParams);
-        }
-
-        Button open = Ui.button(this, "View history", false, this.dark);
-        open.setOnClickListener(view -> Ui.startSecondaryActivity(this, UsageHistoryActivity.class));
-        LinearLayout.LayoutParams openParams = new LinearLayout.LayoutParams(-1, Ui.dp(this, 54));
-        openParams.setMargins(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), 0);
-        card.addView(open, openParams);
         return card;
     }
 
@@ -743,14 +620,6 @@ public final class MainActivity extends AppCompatActivity {
 
         if (signedIn) {
             card.setOnClickListener(view -> openResetCredits());
-            Button button = Ui.nativePrimaryButton(this,
-                    available > 0 ? "Use 1 reset" : "No resets available");
-            button.setEnabled(available > 0);
-            button.setOnClickListener(view -> openResetCredits());
-            LinearLayout.LayoutParams buttonParams =
-                    new LinearLayout.LayoutParams(-1, Ui.dp(this, 60.0f));
-            buttonParams.setMargins(0, Ui.dp(this, 16.0f), 0, 0);
-            card.addView(button, buttonParams);
         }
         return card;
     }
@@ -803,7 +672,7 @@ public final class MainActivity extends AppCompatActivity {
     private LinearLayout buildWidgetCard() {
         String str;
         LinearLayout linearLayoutCard = Ui.card(this, this.dark);
-        int length = AppWidgetManager.getInstance(this).getAppWidgetIds(new ComponentName(this, (Class<?>) CodexUsageWidget.class)).length + SamsungLockWidgetSupport.countAll(this);
+        int length = AppWidgetManager.getInstance(this).getAppWidgetIds(new ComponentName(this, (Class<?>) CodexUsageWidget.class)).length;
         if (length == 0) {
             str = "Add Codex Meter widgets";
         } else {
@@ -812,7 +681,7 @@ public final class MainActivity extends AppCompatActivity {
         TextView textViewText = Ui.text(this, str, 16.0f, Ui.mainText(this.dark));
         textViewText.setTypeface(Ui.mediumTypeface(this));
         linearLayoutCard.addView(textViewText);
-        View viewText = Ui.text(this, "Home and Galaxy lock-screen widgets use two battery-style dials for 5-hour and weekly usage remaining, with One UI Home handling the native frame and blur.", 13.0f, Ui.secondaryText(this.dark));
+        View viewText = Ui.text(this, "Home screen widgets use two battery-style dials for 5-hour and weekly usage remaining, with One UI Home handling the native frame and blur.", 13.0f, Ui.secondaryText(this.dark));
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
         layoutParams.setMargins(0, Ui.dp(this, 7.0f), 0, Ui.dp(this, 15.0f));
         linearLayoutCard.addView(viewText, layoutParams);

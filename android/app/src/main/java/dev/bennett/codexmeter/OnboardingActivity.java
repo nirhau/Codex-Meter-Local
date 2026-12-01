@@ -211,7 +211,7 @@ public final class OnboardingActivity extends AppCompatActivity {
         title.setTypeface(Ui.mediumTypeface(this));
         card.addView(title);
         TextView body = Ui.text(this,
-                "Reachable layouts, responsive cards, system theming, and Samsung lock-screen "
+                "Reachable layouts, responsive cards, and system theming. "
                         + "widgets all use the app’s native One UI components.",
                 15.0f, Ui.secondaryText(this.dark));
         LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(-1, -2);

@@ -167,19 +167,6 @@
             android:text="2 resets · next expires in 3d"
             android:maxLines="1"
             android:layout_weight="1"/>
-        <TextView
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:textColor="#ffffffff"
-            android:gravity="center"
-            android:id="@+id/reset_credit_button"
-            android:background="@drawable/widget_action_dark"
-            android:layout_width="wrap_content"
-            android:layout_height="30dp"
-            android:minWidth="68dp"
-            android:text="Use reset"
-            android:fontFamily="sec"
-            android:layout_marginStart="6dp"/>
     </LinearLayout>
     <TextView
         android:textSize="11sp"

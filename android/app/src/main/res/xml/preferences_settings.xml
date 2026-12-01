@@ -24,22 +24,9 @@
             android:key="settings_notifications"
             android:title="Notifications"
             app:iconSpaceReserved="false" />
-        <Preference
-            android:key="settings_now_bar"
-            android:title="Now Bar"
-            app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="App &amp; data">
-        <Preference
-            android:key="settings_updates"
-            android:title="Updates"
-            app:iconSpaceReserved="false" />
-        <Preference
-            android:key="settings_transfer"
-            android:summary="Move settings between devices"
-            android:title="Backup &amp; transfer"
-            app:iconSpaceReserved="false" />
         <Preference
             android:key="settings_privacy"
             android:summary="Local storage, encryption, and network access"

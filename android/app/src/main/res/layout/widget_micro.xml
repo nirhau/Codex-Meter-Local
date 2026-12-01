@@ -117,10 +117,7 @@
             android:id="@+id/reset_credit_info"
             android:layout_width="0dp"
             android:layout_height="0dp"/>
-        <TextView
-            android:id="@+id/reset_credit_button"
-            android:layout_width="0dp"
-            android:layout_height="0dp"/>
+
     </LinearLayout>
     <TextView
         android:id="@+id/updated_label"
