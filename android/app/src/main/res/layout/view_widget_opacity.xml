@@ -9,6 +9,7 @@
     android:paddingBottom="10dp">
 
     <TextView
+        android:id="@+id/opacity_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:fontFamily="sec"
@@ -59,6 +60,8 @@
                 <View android:id="@+id/opacity_tick_1" android:layout_width="@dimen/widget_setting_seek_bar_tickmark_drawable_width" android:layout_height="@dimen/widget_setting_seek_bar_tickmark_drawable_height" android:background="@drawable/widget_setting_seek_bar_tick_mark" />
                 <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
                 <View android:id="@+id/opacity_tick_2" android:layout_width="@dimen/widget_setting_seek_bar_tickmark_drawable_width" android:layout_height="@dimen/widget_setting_seek_bar_tickmark_drawable_height" android:background="@drawable/widget_setting_seek_bar_tick_mark" />
+                <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                <View android:id="@+id/opacity_tick_3" android:layout_width="@dimen/widget_setting_seek_bar_tickmark_drawable_width" android:layout_height="@dimen/widget_setting_seek_bar_tickmark_drawable_height" android:background="@drawable/widget_setting_seek_bar_tick_mark" />
             </LinearLayout>
 
             <View
@@ -72,10 +75,10 @@
                 android:id="@+id/opacity_slider"
                 android:layout_width="match_parent"
                 android:layout_height="32dp"
-                android:max="2"
+                android:max="3"
                 android:paddingStart="24dp"
                 android:paddingEnd="22dp"
-                android:progress="1"
+                android:progress="2"
                 android:progressDrawable="@drawable/widget_setting_seek_bar_progress_transparent"
                 android:splitTrack="false"
                 android:thumb="@drawable/widget_setting_seek_bar_thumb"

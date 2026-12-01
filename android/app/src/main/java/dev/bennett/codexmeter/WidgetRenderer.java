@@ -821,6 +821,10 @@ public final class WidgetRenderer {
             return R.drawable.widget_bg_transparent;
         }
         boolean zEquals = WidgetOptions.SURFACE_ONE_UI.equals(str);
+        if (i == 36) {
+            if (zEquals) return z ? R.drawable.widget_bg_oneui_dark_36 : R.drawable.widget_bg_oneui_light_36;
+            return z ? R.drawable.widget_bg_dark_36 : R.drawable.widget_bg_light_36;
+        }
         if (zEquals && isSamsung(context)) {
             if (z) {
                 if (i == 56) {

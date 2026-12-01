@@ -43,7 +43,7 @@ public final class WidgetOptions {
     public static final String TAP_REFRESH = "refresh";
     public static final String TAP_USE_RESET = "use_reset";
     /** One UI 7-style discrete fill strengths when the widget background is enabled. */
-    public static final int[] OPACITY_LEVELS = {56, 88, 100};
+    public static final int[] OPACITY_LEVELS = {36, 56, 88, 100};
     public static final int DEFAULT_OPACITY = 88;
     public final String accent;
     public final String density;
@@ -103,9 +103,10 @@ public final class WidgetOptions {
         this.graphicScale = oneOf(str4, "auto", GRAPHIC_LARGE, GRAPHIC_MAX) ? str4 : "auto";
         this.theme = oneOf(str5, THEME_SYSTEM, THEME_DARK, THEME_LIGHT) ? str5 : THEME_SYSTEM;
         this.accent = validAccent(str6) ? str6 : ACCENT_MINT;
-        // Accept legacy four-step and drawable-aligned values, then snap to One UI's three
-        // fill strengths (or fully off) so saved widgets migrate cleanly.
-        if (i != 0 && i != 15 && i != 40 && i != 56 && i != 70 && i != 72 && i != 88 && i != 94
+        // Preserve how older opacity values were displayed before adding the 36% stop.
+        if (i == 15 || i == 40) {
+            i = 56;
+        } else if (i != 0 && i != 36 && i != 56 && i != 70 && i != 72 && i != 88 && i != 94
                 && i != 100) {
             i = DEFAULT_OPACITY;
         } else if (i > 0) {

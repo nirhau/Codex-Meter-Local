@@ -689,8 +689,11 @@ public final class WidgetConfigActivity extends AppCompatActivity {
                 || this.opacityControl.getVisibility() != View.VISIBLE) {
             return;
         }
-        int[] ticks = {R.id.opacity_tick_0, R.id.opacity_tick_1, R.id.opacity_tick_2};
+        int[] ticks = {R.id.opacity_tick_0, R.id.opacity_tick_1, R.id.opacity_tick_2, R.id.opacity_tick_3};
         int level = Math.max(0, Math.min(ticks.length - 1, this.opacitySlider.getProgress()));
+        String opacityLabel = "Opacity · " + WidgetOptionCatalog.OPACITY_VALUES[level] + "%";
+        ((TextView) this.opacityControl.findViewById(R.id.opacity_label)).setText(opacityLabel);
+        this.opacitySlider.setContentDescription(opacityLabel);
         for (int i = 0; i < ticks.length; i++) {
             this.opacityControl.findViewById(ticks[i]).setAlpha(i == level ? 0.0f : 1.0f);
         }
