@@ -145,7 +145,7 @@ public final class PhoneSmoke extends Instrumentation {
                         WidgetOptions.THEME_DARK, WidgetOptions.ACCENT_BLUE,
                         WidgetOptions.DEFAULT_OPACITY, WidgetOptions.RESET_HIDDEN,
                         WidgetOptions.DISPLAY_REMAINING, WidgetOptions.METRIC_BOTH,
-                        false, false, false, false, true, false)
+                        false, false, true, true, true, false)
                         .withVisibleMeters("five_hour,weekly,next_reset,reset_credits");
                 android.widget.RemoteViews widget = WidgetRenderer.buildPreview(
                         app, 12345, options, dimensions);
@@ -173,13 +173,19 @@ public final class PhoneSmoke extends Instrumentation {
                             WidgetOptions.SURFACE_ONE_UI, WidgetOptions.GRAPHIC_AUTO,
                             WidgetOptions.THEME_DARK, WidgetOptions.ACCENT_BLUE,
                             36, WidgetOptions.RESET_ADAPTIVE, WidgetOptions.DISPLAY_REMAINING,
-                            WidgetOptions.METRIC_BOTH, false, false, false, false, true, false);
+                            WidgetOptions.METRIC_BOTH, false, false, true, false, true, false);
                     AppPreferences.saveWidgetOptions(app, 12345, nearby);
                     WidgetOptions restored = AppPreferences.loadWidgetOptions(app, 12345);
                     check(restored.opacity == 36 && WidgetOptions.RESET_ADAPTIVE.equals(restored.resetMode),
                             "Widget did not retain the new settings");
                     View adaptive = WidgetRenderer.buildPreview(app, 12345, restored, dimensions)
                             .apply(app, new android.widget.FrameLayout(app));
+                    check(hasVisibleText(adaptive, "updated ")
+                                    && adaptive.findViewById(refreshId).getVisibility() == View.GONE,
+                            "Turning off the refresh button also hid the timestamp");
+                    AppPreferences.saveWidgetTapAction(app, 12345, WidgetOptions.TAP_REFRESH);
+                    check(WidgetOptions.TAP_REFRESH.equals(AppPreferences.getWidgetTapAction(app, 12345)),
+                            "Hiding the refresh button changed the tap action");
                     check(meterText(adaptive, app, "primary_list_value").matches(
                                     "Resets in [0-9]+m · 73%"),
                             "Under-an-hour reset did not show minutes");
@@ -189,9 +195,9 @@ public final class PhoneSmoke extends Instrumentation {
                     check(hasVisibleText(adaptive, "expires in "), "Nearby expiry did not show a countdown");
                     WidgetOptions weekday = new WidgetOptions(layout, WidgetOptions.DENSITY_AUTO,
                             WidgetOptions.SURFACE_ONE_UI, WidgetOptions.GRAPHIC_AUTO,
-                            WidgetOptions.THEME_DARK, WidgetOptions.ACCENT_BLUE, 36,
+                            WidgetOptions.THEME_DARK, WidgetOptions.ACCENT_MATERIAL_YOU, 36,
                             WidgetOptions.RESET_ADAPTIVE_WEEKDAY, WidgetOptions.DISPLAY_REMAINING,
-                            WidgetOptions.METRIC_BOTH, false, false, false, false, true, false);
+                            WidgetOptions.METRIC_BOTH, false, false, false, true, true, false);
                     AppPreferences.saveWidgetOptions(app, 12346, weekday);
                     WidgetOptions savedWeekday = AppPreferences.loadWidgetOptions(app, 12346);
                     check(WidgetOptions.RESET_ADAPTIVE_WEEKDAY.equals(savedWeekday.resetMode),
@@ -201,6 +207,25 @@ public final class PhoneSmoke extends Instrumentation {
                             "Changing one widget affected another widget");
                     View weekView = WidgetRenderer.buildPreview(app, 12346, savedWeekday, dimensions)
                             .apply(app, new android.widget.FrameLayout(app));
+                    check(WidgetOptions.ACCENT_MATERIAL_YOU.equals(savedWeekday.accent)
+                                    && WidgetGraphics.accentColor(app, savedWeekday.accent, true)
+                                    == Ui.materialYouAccent(app, true),
+                            "Widget did not retain or resolve the Material You accent");
+                    check(!hasVisibleText(weekView, "updated ")
+                                    && weekView.findViewById(refreshId).getVisibility() == View.VISIBLE,
+                            "Turning off the timestamp also hid the refresh button");
+                    AppPreferences.saveWidgetOptions(app, 12347, new WidgetOptions(layout,
+                            WidgetOptions.DENSITY_AUTO, WidgetOptions.SURFACE_ONE_UI,
+                            WidgetOptions.GRAPHIC_AUTO, WidgetOptions.THEME_DARK,
+                            WidgetOptions.ACCENT_BLUE, 36, WidgetOptions.RESET_HIDDEN,
+                            WidgetOptions.DISPLAY_REMAINING, WidgetOptions.METRIC_BOTH,
+                            false, false, false, false, true, false));
+                    View noFooter = WidgetRenderer.buildPreview(app, 12347,
+                            AppPreferences.loadWidgetOptions(app, 12347), dimensions)
+                            .apply(app, new android.widget.FrameLayout(app));
+                    check(noFooter.findViewById(app.getResources().getIdentifier(
+                            "battery_footer", "id", app.getPackageName())).getVisibility() == View.GONE,
+                            "Disabled footer still reserved space");
                     check(meterText(weekView, app, "secondary_list_value").matches(
                                     ".+ [0-9]{1,2}/[0-9]{1,2} .+ · 44%"),
                             "Wide weekday format did not show day, date and time");

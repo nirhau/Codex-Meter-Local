@@ -373,8 +373,8 @@ public final class AppPreferences {
                 sharedPreferencesPrefs.getString("default_metric_mode", WidgetOptions.METRIC_BOTH),
                 false,
                 sharedPreferencesPrefs.getBoolean("default_show_plan", false),
-                sharedPreferencesPrefs.getBoolean("default_show_updated", false),
-                sharedPreferencesPrefs.getBoolean("default_show_refresh", true),
+                sharedPreferencesPrefs.getBoolean("default_battery_show_updated", true),
+                sharedPreferencesPrefs.getBoolean("default_battery_show_refresh", true),
                 sharedPreferencesPrefs.getBoolean("default_show_reset_credits", false),
                 sharedPreferencesPrefs.getBoolean("default_show_reset_action", false))
                 .withPercentSymbol(sharedPreferencesPrefs.getBoolean(
@@ -398,8 +398,8 @@ public final class AppPreferences {
                 .putString("default_visible_meters", widgetOptions.visibleMeters)
                 .putBoolean("default_show_title", widgetOptions.showTitle)
                 .putBoolean("default_show_plan", widgetOptions.showPlan)
-                .putBoolean("default_show_updated", widgetOptions.showUpdated)
-                .putBoolean("default_show_refresh", widgetOptions.showRefresh)
+                .putBoolean("default_battery_show_updated", widgetOptions.showUpdated)
+                .putBoolean("default_battery_show_refresh", widgetOptions.showRefresh)
                 .putBoolean("default_show_reset_credits", widgetOptions.showResetCredits)
                 .putBoolean("default_show_reset_action", widgetOptions.showResetAction)
                 .putBoolean("default_show_percent_symbol", widgetOptions.showPercentSymbol)
@@ -437,9 +437,9 @@ public final class AppPreferences {
                 false,
                 sharedPreferencesPrefs.getBoolean(str + "show_plan",
                         widgetOptionsLoadDefaultWidgetOptions.showPlan),
-                sharedPreferencesPrefs.getBoolean(str + "show_updated",
+                sharedPreferencesPrefs.getBoolean(str + "battery_show_updated",
                         widgetOptionsLoadDefaultWidgetOptions.showUpdated),
-                sharedPreferencesPrefs.getBoolean(str + "show_refresh",
+                sharedPreferencesPrefs.getBoolean(str + "battery_show_refresh",
                         widgetOptionsLoadDefaultWidgetOptions.showRefresh),
                 sharedPreferencesPrefs.getBoolean(str + "show_reset_credits",
                         widgetOptionsLoadDefaultWidgetOptions.showResetCredits),
@@ -476,7 +476,7 @@ public final class AppPreferences {
                 WidgetOptions.SURFACE_ONE_UI, "auto", options.theme, options.accent,
                 options.opacity, WidgetOptions.widgetResetMode(options.resetMode),
                 options.displayMode, options.metricMode,
-                false, false, false, false, false, false)
+                false, false, options.showUpdated, options.showRefresh, false, false)
                 .withPercentSymbol(options.showPercentSymbol)
                 .withVisibleMeters(options.visibleMeters);
     }
@@ -499,8 +499,8 @@ public final class AppPreferences {
                 .putString(str + "visible_meters", widgetOptions.visibleMeters)
                 .putBoolean(str + "show_title", widgetOptions.showTitle)
                 .putBoolean(str + "show_plan", widgetOptions.showPlan)
-                .putBoolean(str + "show_updated", widgetOptions.showUpdated)
-                .putBoolean(str + "show_refresh", widgetOptions.showRefresh)
+                .putBoolean(str + "battery_show_updated", widgetOptions.showUpdated)
+                .putBoolean(str + "battery_show_refresh", widgetOptions.showRefresh)
                 .putBoolean(str + "show_reset_credits", widgetOptions.showResetCredits)
                 .putBoolean(str + "show_reset_action", widgetOptions.showResetAction)
                 .putBoolean(str + "show_percent_symbol", widgetOptions.showPercentSymbol)
@@ -527,7 +527,7 @@ public final class AppPreferences {
                 "graphic_scale", "theme", "accent", "opacity", "reset_mode", "display_mode",
                 "metric_mode", "visible_meters", "show_title", "show_plan", "show_updated",
                 "show_refresh", "show_reset_credits", "show_reset_action", "show_percent_symbol",
-                "tap_action"}) {
+                "tap_action", "battery_show_updated", "battery_show_refresh"}) {
             editorEdit.remove(str + str2);
         }
         editorEdit.apply();

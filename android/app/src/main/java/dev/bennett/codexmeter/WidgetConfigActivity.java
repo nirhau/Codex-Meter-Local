@@ -56,6 +56,8 @@ public final class WidgetConfigActivity extends AppCompatActivity {
     private CardItemView resetTimeRow;
     private SwitchCompat backgroundSwitch;
     private SwitchCompat percentSymbolSwitch;
+    private SwitchCompat showUpdatedSwitch;
+    private SwitchCompat showRefreshSwitch;
     private View opacityControl;
     private View backgroundRow;
     private FrameLayout previewContainer;
@@ -215,6 +217,12 @@ public final class WidgetConfigActivity extends AppCompatActivity {
                 saved.resetMode);
         this.resetTimeRow = addOptionRow(contentCard, "Reset and expiry format", this.resetTimeSpinner,
                 WidgetOptionCatalog.RESET_TIME_LABELS, true);
+        this.showRefreshSwitch = new SwitchCompat(this);
+        this.showRefreshSwitch.setChecked(saved.showRefresh);
+        contentCard.addView(buildSwitchRow("Show refresh button", this.showRefreshSwitch, true));
+        this.showUpdatedSwitch = new SwitchCompat(this);
+        this.showUpdatedSwitch.setChecked(saved.showUpdated);
+        contentCard.addView(buildSwitchRow("Show last updated time", this.showUpdatedSwitch, true));
         content.addView(contentCard);
 
         content.addView(Ui.separator(this, "Widget tap action"));
@@ -237,6 +245,8 @@ public final class WidgetConfigActivity extends AppCompatActivity {
         this.accentSpinner.setOnItemSelectedListener(selectionListener);
         this.displaySpinner.setOnItemSelectedListener(selectionListener);
         this.percentSymbolSwitch.setOnCheckedChangeListener((button, checked) -> renderPreview());
+        this.showRefreshSwitch.setOnCheckedChangeListener((button, checked) -> renderPreview());
+        this.showUpdatedSwitch.setOnCheckedChangeListener((button, checked) -> renderPreview());
         this.resetTimeSpinner.setOnItemSelectedListener(selectionListener);
         this.backgroundSwitch.setOnCheckedChangeListener((button, checked) -> {
             applyBackgroundEnabled(checked);
@@ -423,7 +433,7 @@ public final class WidgetConfigActivity extends AppCompatActivity {
                         Math.max(0, this.resetTimeSpinner.getSelectedItemPosition())],
                 WidgetOptionCatalog.DISPLAY_VALUES[this.displaySpinner.getSelectedItemPosition()],
                 WidgetOptions.METRIC_BOTH,
-                false, false, false, false,
+                false, false, this.showUpdatedSwitch.isChecked(), this.showRefreshSwitch.isChecked(),
                 this.selectedMeters.contains(WidgetMeters.RESET_CREDITS), false)
                 .withPercentSymbol(this.percentSymbolSwitch == null
                         || this.percentSymbolSwitch.isChecked())

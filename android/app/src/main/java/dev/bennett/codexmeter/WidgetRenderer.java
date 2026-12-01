@@ -187,7 +187,7 @@ public final class WidgetRenderer {
         } else if (STYLE_BATTERY_LIST.equals(str)) {
             renderBatteryList(context, remoteViews, widgetOptions, zChooseDark, slots,
                     currentWidth(context, bundle));
-            applyBatteryFooter(context, remoteViews, widgetStateFrom, zChooseDark,
+            applyBatteryFooter(context, remoteViews, widgetStateFrom, widgetOptions, zChooseDark,
                     currentWidth(context, bundle), currentHeight(context, bundle));
         } else if (WidgetOptions.STYLE_DIALS.equals(str)) {
             renderGraphic(context, remoteViews, widgetOptions, zChooseDark, widgetStateFrom, false, i2, slots);
@@ -295,7 +295,7 @@ public final class WidgetRenderer {
         remoteViews.setTextViewText(R.id.plan_label, widgetState.plan);
         remoteViews.setViewVisibility(R.id.plan_label, (!widgetOptions.showPlan || widgetState.plan.isEmpty()) ? 8 : GRAPHIC_STANDARD);
         remoteViews.setImageViewResource(R.id.refresh_button, z ? R.drawable.ic_oui_refresh_widget_light : R.drawable.ic_oui_refresh_widget_dark);
-        remoteViews.setViewVisibility(R.id.refresh_button, widgetOptions.showRefresh ? GRAPHIC_STANDARD : 8);
+        remoteViews.setViewVisibility(R.id.refresh_button, View.GONE);
         applyIntents(context, remoteViews, i);
     }
 
@@ -639,10 +639,14 @@ public final class WidgetRenderer {
     }
 
     private static void applyBatteryFooter(Context context, RemoteViews views, WidgetState state,
-            boolean dark, int width, int height) {
-        boolean visible = width >= 180 && height >= 180;
+            WidgetOptions options, boolean dark, int width, int height) {
+        boolean showRefresh = options.showRefresh && state.signedIn;
+        boolean showUpdated = options.showUpdated;
+        boolean visible = width >= 180 && height >= 180 && (showRefresh || showUpdated);
         views.setViewVisibility(R.id.battery_footer, visible ? View.VISIBLE : View.GONE);
-        views.setViewVisibility(R.id.refresh_button, state.signedIn ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.refresh_button, showRefresh ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.updated_label, showUpdated ? View.VISIBLE : View.GONE);
+        if (!visible || !showUpdated) return;
         long now = System.currentTimeMillis();
         String text = state.lastSuccessfulUpdate > 0
                 ? "Updated " + UsageFormat.widgetUpdatedAt(context, state.lastSuccessfulUpdate, now)
@@ -674,7 +678,7 @@ public final class WidgetRenderer {
     private static void applyUpdated(RemoteViews remoteViews, WidgetOptions widgetOptions, WidgetState widgetState, int i) {
         remoteViews.setTextColor(R.id.updated_label, i);
         remoteViews.setTextViewText(R.id.updated_label, widgetState.updated);
-        remoteViews.setViewVisibility(R.id.updated_label, (!widgetOptions.showUpdated || widgetState.updated.isEmpty()) ? 8 : GRAPHIC_STANDARD);
+        remoteViews.setViewVisibility(R.id.updated_label, View.GONE);
     }
 
     private static void applySlotVisibility(RemoteViews remoteViews, String style, List<MeterSlot> slots) {
