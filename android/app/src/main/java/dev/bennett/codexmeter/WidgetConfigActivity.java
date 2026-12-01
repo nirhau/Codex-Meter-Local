@@ -6,14 +6,17 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.util.SizeF;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ImageView;
@@ -37,6 +40,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 public final class WidgetConfigActivity extends AppCompatActivity {
+    private static final String[] PREVIEW_SIZES = {"Current", "Compact", "Wide", "Large"};
+    private static final int[] PREVIEW_WIDTHS = {0, 150, 280, 280};
+    private static final int[] PREVIEW_HEIGHTS = {0, 100, 110, 200};
     private Spinner accentSpinner;
     private CardItemView accentRow;
     private int appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
@@ -53,6 +59,10 @@ public final class WidgetConfigActivity extends AppCompatActivity {
     private View opacityControl;
     private View backgroundRow;
     private FrameLayout previewContainer;
+    private int previewSize;
+    private boolean previewPinned = true;
+    private boolean previewExpanded;
+    private final Runnable redrawPreview = this::drawPreview;
     private Bundle widgetSize = new Bundle();
     private Spinner themeSpinner;
     private CardItemView themeRow;
@@ -79,6 +89,12 @@ public final class WidgetConfigActivity extends AppCompatActivity {
             return;
         }
         this.dark = Ui.isDark(this);
+        this.previewExpanded = getResources().getConfiguration().screenHeightDp >= 550;
+        if (state != null) {
+            this.previewSize = state.getInt("preview_size", 0);
+            this.previewPinned = state.getBoolean("preview_pinned", true);
+            this.previewExpanded = state.getBoolean("preview_expanded", this.previewExpanded);
+        }
         try {
             Bundle options = AppWidgetManager.getInstance(this).getAppWidgetOptions(this.appWidgetId);
             if (options != null) {
@@ -87,6 +103,14 @@ public final class WidgetConfigActivity extends AppCompatActivity {
         } catch (RuntimeException ignored) {
         }
         build();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putInt("preview_size", this.previewSize);
+        state.putBoolean("preview_pinned", this.previewPinned);
+        state.putBoolean("preview_expanded", this.previewExpanded);
     }
 
     @Override
@@ -99,6 +123,7 @@ public final class WidgetConfigActivity extends AppCompatActivity {
         Ui.ConfigPage page = Ui.installConfigPage(this, "Customize widget");
         LinearLayout content = page.content;
         this.previewContainer = page.preview;
+        configurePreviewControls(content);
 
         WidgetOptions saved = AppPreferences.loadWidgetOptions(this, this.appWidgetId);
         this.tapAction = AppPreferences.getWidgetTapAction(this, this.appWidgetId);
@@ -239,6 +264,53 @@ public final class WidgetConfigActivity extends AppCompatActivity {
         updateRowSummaries();
         updateMetersHint();
         renderPreview();
+    }
+
+    private void configurePreviewControls(LinearLayout content) {
+        LinearLayout panel = findViewById(R.id.widget_preview_panel);
+        FrameLayout dock = findViewById(R.id.widget_preview_dock);
+        Button size = findViewById(R.id.widget_preview_size);
+        Button pin = findViewById(R.id.widget_preview_pin);
+        Button toggle = findViewById(R.id.widget_preview_toggle);
+        this.previewContainer.getLayoutParams().height = Ui.dp(this,
+                Math.min(210, Math.max(104, getResources().getConfiguration().screenHeightDp / 4)));
+        Runnable update = () -> {
+            size.setText("Size · " + PREVIEW_SIZES[this.previewSize]);
+            pin.setText(this.previewPinned ? "Unpin" : "Pin");
+            pin.setContentDescription(this.previewPinned ? "Unpin preview" : "Pin preview");
+            toggle.setText(this.previewExpanded ? "Hide" : "Show");
+            toggle.setContentDescription(this.previewExpanded ? "Hide preview" : "Show preview");
+            this.previewContainer.setVisibility(this.previewExpanded ? View.VISIBLE : View.GONE);
+            ViewGroup parent = (ViewGroup) panel.getParent();
+            ViewGroup target = this.previewPinned ? dock : content;
+            if (parent != target) {
+                boolean restoreFocus = pin.isFocused();
+                parent.removeView(panel);
+                target.addView(panel, 0);
+                if (restoreFocus) pin.requestFocus();
+            }
+            dock.setVisibility(this.previewPinned ? View.VISIBLE : View.GONE);
+            renderPreview();
+        };
+        size.setOnClickListener(view -> OneUiChoiceDialog.show(this, "Preview size", PREVIEW_SIZES,
+                this.previewSize, position -> {
+                    this.previewSize = position;
+                    this.previewExpanded = true;
+                    update.run();
+                    updateMetersHint();
+                }));
+        pin.setOnClickListener(view -> {
+            this.previewPinned = !this.previewPinned;
+            update.run();
+        });
+        toggle.setOnClickListener(view -> {
+            this.previewExpanded = !this.previewExpanded;
+            update.run();
+        });
+        this.previewContainer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) renderPreview();
+        });
+        update.run();
     }
 
     private RoundedLinearLayout buildTapActionCard() {
@@ -588,15 +660,16 @@ public final class WidgetConfigActivity extends AppCompatActivity {
             return;
         }
         WidgetOptions options = currentOptions();
-        int height = positiveOption("appWidgetMinHeight", "appWidgetMaxHeight", 70);
-        int width = positiveOption("appWidgetMinWidth", "appWidgetMaxWidth", 110);
-        int rows = this.widgetSize.getInt("semAppWidgetRowSpan", 0);
-        int columns = this.widgetSize.getInt("semAppWidgetColumnSpan", 0);
+        Bundle bounds = previewBounds();
+        int height = bounds.getInt("appWidgetMinHeight", 100);
+        int width = bounds.getInt("appWidgetMinWidth", 220);
+        int rows = bounds.getInt("semAppWidgetRowSpan", 0);
+        int columns = bounds.getInt("semAppWidgetColumnSpan", 0);
         String visual = WidgetMeters.resolveHomeVisualStyle(options.layoutPreference(),
                 options.singleMetric(), rows, columns, height, width);
         int capacity = WidgetMeters.slotCapacity(visual, height);
         int selected = this.selectedMeters.size();
-        String message = "This size shows up to " + capacity + " meter"
+        String message = PREVIEW_SIZES[this.previewSize] + " preview shows up to " + capacity + " meter"
                 + (capacity == 1 ? "" : "s") + ".";
         if (selected > capacity) {
             message += " " + (selected - capacity) + " extra selection"
@@ -607,86 +680,115 @@ public final class WidgetConfigActivity extends AppCompatActivity {
     }
 
     private void renderPreview() {
-        if (this.previewContainer == null || this.opacitySlider == null) {
-            return;
-        }
-        this.previewContainer.post(() -> {
-            try {
-                Bundle latestSize = AppWidgetManager.getInstance(this)
-                        .getAppWidgetOptions(this.appWidgetId);
-                if (latestSize != null && !latestSize.isEmpty()) {
-                    this.widgetSize = new Bundle(latestSize);
-                }
-                WidgetOptions options = currentOptions();
-                RemoteViews remote = WidgetRenderer.buildPreview(this, this.appWidgetId, options,
-                        this.widgetSize);
-                FrameLayout surface = new FrameLayout(this);
-                surface.setClipToOutline(true);
-                GradientDrawable background = new GradientDrawable();
-                boolean previewDark = WidgetOptions.THEME_DARK.equals(options.theme)
-                        || (!WidgetOptions.THEME_LIGHT.equals(options.theme) && this.dark);
-                int alpha = Math.round(options.opacity * 2.55f);
-                background.setColor(previewDark ? Color.argb(alpha, 0, 0, 0)
-                        : Color.argb(alpha, 255, 255, 255));
-                background.setCornerRadius(Ui.dp(this, 28.0f));
-                surface.setBackground(background);
-                // Use the application inflater so AppCompat does not substitute its ImageView;
-                // RemoteViews reflection is intentionally restricted to framework widgets.
-                View widget = remote.apply(getApplicationContext(), surface);
-                widget.setClickable(false);
-                surface.addView(widget, new FrameLayout.LayoutParams(-1, -1));
-                surface.setOnClickListener(view -> { });
+        if (this.previewContainer == null) return;
+        this.previewContainer.removeCallbacks(this.redrawPreview);
+        if (this.previewExpanded) this.previewContainer.post(this.redrawPreview);
+    }
 
-                int inset = Ui.dp(this, 14.0f);
-                int maxWidth = Math.max(1, this.previewContainer.getWidth() - (2 * inset));
-                int maxHeight = Math.max(1, this.previewContainer.getHeight() - (2 * inset));
-                float aspect = previewAspectRatio();
-                int columns = this.widgetSize.getInt("semAppWidgetColumnSpan", 0);
-                int width = columns > 0
-                        ? Math.max(1, Math.round(maxWidth * (Math.min(4, columns) / 4.0f)))
-                        : maxWidth;
-                int height = Math.max(1, Math.round(width / aspect));
-                if (height > maxHeight) {
-                    height = maxHeight;
-                    width = Math.max(1, Math.round(height * aspect));
-                }
-                FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(width, height,
-                        Gravity.CENTER);
-                this.previewContainer.removeAllViews();
-                ImageView backdrop = new ImageView(this);
-                backdrop.setImageResource(R.drawable.codex_meter_icon_bg);
-                backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                backdrop.setContentDescription(null);
-                this.previewContainer.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
-                this.previewContainer.addView(surface, params);
-            } catch (RuntimeException exception) {
-                Log.w("CodexMeterPreview", "Unable to render widget preview", exception);
+    private void drawPreview() {
+        if (this.opacitySlider == null || !this.previewExpanded
+                || this.previewContainer.getWidth() == 0 || this.previewContainer.getHeight() == 0) return;
+        try {
+            Bundle latestSize = AppWidgetManager.getInstance(this)
+                    .getAppWidgetOptions(this.appWidgetId);
+            if (latestSize != null && !latestSize.isEmpty()) {
+                this.widgetSize = new Bundle(latestSize);
             }
-        });
+            WidgetOptions options = currentOptions();
+            Bundle bounds = previewBounds();
+            RemoteViews remote = WidgetRenderer.buildPreview(this, this.appWidgetId, options,
+                    bounds);
+            FrameLayout surface = new FrameLayout(this);
+            surface.setClipToOutline(true);
+            GradientDrawable background = new GradientDrawable();
+            boolean previewDark = WidgetOptions.THEME_DARK.equals(options.theme)
+                    || (!WidgetOptions.THEME_LIGHT.equals(options.theme) && this.dark);
+            int alpha = Math.round(options.opacity * 2.55f);
+            background.setColor(previewDark ? Color.argb(alpha, 0, 0, 0)
+                    : Color.argb(alpha, 255, 255, 255));
+            background.setCornerRadius(Ui.dp(this, 28.0f));
+            surface.setBackground(background);
+            // Use the application inflater so AppCompat does not substitute its ImageView;
+            // RemoteViews reflection is intentionally restricted to framework widgets.
+            View widget = remote.apply(getApplicationContext(), surface);
+            disablePreviewActions(widget);
+            surface.addView(widget, new FrameLayout.LayoutParams(-1, -1));
+
+            int inset = Ui.dp(this, 8.0f);
+            int maxWidth = Math.max(1, this.previewContainer.getWidth() - (2 * inset));
+            int maxHeight = Math.max(1, this.previewContainer.getHeight() - (2 * inset));
+            int width = Ui.dp(this, bounds.getInt("appWidgetMinWidth", 220));
+            int height = Ui.dp(this, bounds.getInt("appWidgetMinHeight", 100));
+            float scale = Math.min(1f, Math.min(maxWidth / (float) width, maxHeight / (float) height));
+            surface.setScaleX(scale);
+            surface.setScaleY(scale);
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(width, height,
+                    Gravity.CENTER);
+            this.previewContainer.removeAllViews();
+            ImageView backdrop = new ImageView(this);
+            backdrop.setImageResource(R.drawable.codex_meter_icon_bg);
+            backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            backdrop.setContentDescription(null);
+            this.previewContainer.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
+            this.previewContainer.addView(surface, params);
+        } catch (RuntimeException exception) {
+            Log.w("CodexMeterPreview", "Unable to render widget preview", exception);
+        }
     }
 
-    private float previewAspectRatio() {
-        int optionWidth = positiveOption("appWidgetMinWidth", "appWidgetMaxWidth", 0);
-        int optionHeight = positiveOption("appWidgetMinHeight", "appWidgetMaxHeight", 0);
-        if (optionWidth > 0 && optionHeight > 0) {
-            return Math.max(0.45f, Math.min(5.0f, optionWidth / (float) optionHeight));
+    private static void disablePreviewActions(View view) {
+        view.setClickable(false);
+        view.setLongClickable(false);
+        view.setFocusable(false);
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                disablePreviewActions(group.getChildAt(i));
+            }
         }
-        int columns = this.widgetSize.getInt("semAppWidgetColumnSpan", 0);
-        int rows = this.widgetSize.getInt("semAppWidgetRowSpan", 0);
-        if (columns > 0 && rows > 0) {
-            return columns / (float) rows;
-        }
-        int width = positiveOption("appWidgetMinWidth", "appWidgetMaxWidth", 220);
-        int height = positiveOption("appWidgetMinHeight", "appWidgetMaxHeight", 70);
-        return Math.max(0.45f, Math.min(4.0f, width / (float) height));
     }
 
-    private int positiveOption(String first, String second, int fallback) {
-        int value = this.widgetSize.getInt(first, 0);
-        if (value <= 0) {
-            value = this.widgetSize.getInt(second, 0);
+    private Bundle previewBounds() {
+        Bundle bounds = new Bundle();
+        int width = PREVIEW_WIDTHS[this.previewSize];
+        int height = PREVIEW_HEIGHTS[this.previewSize];
+        if (this.previewSize == 0) {
+            width = WidgetRenderer.currentWidth(this, this.widgetSize);
+            height = WidgetRenderer.currentHeight(this, this.widgetSize);
+            SizeF hostSize = closestHostSize(width, height);
+            if (hostSize != null) {
+                width = (int) hostSize.getWidth();
+                height = (int) hostSize.getHeight();
+            } else {
+                bounds.putInt("semAppWidgetColumnSpan", this.widgetSize.getInt("semAppWidgetColumnSpan"));
+                bounds.putInt("semAppWidgetRowSpan", this.widgetSize.getInt("semAppWidgetRowSpan"));
+            }
         }
-        return value > 0 ? value : fallback;
+        width = width > 0 ? width : 220;
+        height = height > 0 ? height : 100;
+        bounds.putInt("appWidgetMinWidth", width);
+        bounds.putInt("appWidgetMinHeight", height);
+        bounds.putInt("appWidgetMaxWidth", width);
+        bounds.putInt("appWidgetMaxHeight", height);
+        return bounds;
+    }
+
+    @SuppressWarnings("deprecation")
+    private SizeF closestHostSize(int width, int height) {
+        if (Build.VERSION.SDK_INT < 31) return null;
+        List<SizeF> hostSizes = this.widgetSize.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES);
+        if (hostSizes == null || hostSizes.size() > 8) return null;
+        SizeF closest = null;
+        float distance = Float.MAX_VALUE;
+        for (SizeF size : hostSizes) {
+            if (size == null || size.getWidth() <= 0 || size.getHeight() <= 0) continue;
+            float difference = Math.abs(size.getWidth() - width) + Math.abs(size.getHeight() - height);
+            if (difference < distance) {
+                closest = size;
+                distance = difference;
+            }
+        }
+        return closest;
     }
 
     private void updateSliderVisuals() {

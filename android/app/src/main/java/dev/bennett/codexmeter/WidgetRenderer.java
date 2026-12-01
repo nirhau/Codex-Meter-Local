@@ -226,13 +226,13 @@ public final class WidgetRenderer {
         return bundle == null ? GRAPHIC_STANDARD : bundle.getInt(str, GRAPHIC_STANDARD);
     }
 
-    private static int currentWidth(Context context, Bundle bundle) {
+    static int currentWidth(Context context, Bundle bundle) {
         int iOption = option(bundle, "appWidgetMinWidth");
         int iOption2 = option(bundle, "appWidgetMaxWidth");
         return (context == null || context.getResources().getConfiguration().orientation != GRAPHIC_MAX) ? iOption > 0 ? iOption : iOption2 : iOption2 > 0 ? iOption2 : iOption;
     }
 
-    private static int currentHeight(Context context, Bundle bundle) {
+    static int currentHeight(Context context, Bundle bundle) {
         int iOption = option(bundle, "appWidgetMinHeight");
         int iOption2 = option(bundle, "appWidgetMaxHeight");
         return (context == null || context.getResources().getConfiguration().orientation != GRAPHIC_MAX) ? iOption2 > 0 ? iOption2 : iOption : iOption > 0 ? iOption : iOption2;
