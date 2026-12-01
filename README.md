@@ -5,15 +5,26 @@ on a signed-in ChatGPT account. This is a fork of [Bennett's Codex Meter][upstre
 based on [v2.8.0][base]. Its Android package is **dev.codexmeter.local**, so it
 can be installed alongside the upstream app.
 
-- View quota renewals and the next banked reset expiry. Set local reminders for
-  expiry and quota resets.
-- Customize the home-screen widget by size, layout, background opacity, accent,
-  and date format. Android 12+ can provide a Material You accent.
-- Preview several widget sizes and optionally pin the preview while editing.
-  Large progress bars can show a refresh button, last updated time, or both.
-  Tapping the widget has its own action.
-- Banked resets are read-only. The phone app omits automatic APK updates,
-  settings and credential exports, telemetry, and companion apps.
+## Differences from upstream Android v2.8.0
+
+- **Banked resets are read-only.** The dashboard still shows the credit count,
+  upcoming expiries, and local expiry reminders. The fork removes the actions
+  that spend a reset from the dashboard and widgets.
+- **The app restricts its HTTP requests.** Its transport allows only the
+  documented usage, credit inventory, token and revocation routes with their
+  exact methods and HTTPS paths, and disables redirects. Browser sign-in and
+  local token encryption use the upstream approach.
+- **Progress-bar widgets put reset information on each meter.** The quota
+  bars show their own renewals and the credits bar shows the nearest expiry.
+  The fork removes the standalone next-reset meter. Each widget can use a
+  countdown for events within 24 hours and a weekday/date for later events.
+- **The widget editor adds a 36% opacity stop and a Material You accent.**
+  It also previews the current size or three presets, and can pin the preview
+  while you scroll. Large progress bars have separate switches for the refresh
+  button and the last successful update time. The tap action is independent.
+- **This fork builds the Android phone app and home-screen widgets.** Wear OS,
+  Samsung lock-screen/AOD widgets, Now Bar, the APK updater, long-term usage
+  history, and settings, credential and diagnostic exports are outside its scope.
 
 ## Connection and account data
 
