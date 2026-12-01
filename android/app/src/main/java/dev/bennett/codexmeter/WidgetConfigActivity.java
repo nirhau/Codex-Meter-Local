@@ -46,6 +46,8 @@ public final class WidgetConfigActivity extends AppCompatActivity {
     private Spinner styleSpinner;
     private CardItemView styleRow;
     private SeslSeekBar opacitySlider;
+    private Spinner resetTimeSpinner;
+    private CardItemView resetTimeRow;
     private SwitchCompat backgroundSwitch;
     private SwitchCompat percentSymbolSwitch;
     private View opacityControl;
@@ -184,6 +186,11 @@ public final class WidgetConfigActivity extends AppCompatActivity {
         this.percentSymbolSwitch = new SwitchCompat(this);
         this.percentSymbolSwitch.setChecked(saved.showPercentSymbol);
         contentCard.addView(buildSwitchRow("Show % symbol", this.percentSymbolSwitch, false));
+        this.resetTimeSpinner = Ui.spinner(this, WidgetOptionCatalog.RESET_TIME_LABELS, this.dark);
+        WidgetOptionCatalog.selectString(this.resetTimeSpinner, WidgetOptionCatalog.RESET_TIME_VALUES,
+                saved.resetMode);
+        this.resetTimeRow = addOptionRow(contentCard, "Reset and expiry format", this.resetTimeSpinner,
+                WidgetOptionCatalog.RESET_TIME_LABELS, true);
         content.addView(contentCard);
 
         content.addView(Ui.separator(this, "Widget tap action"));
@@ -206,6 +213,7 @@ public final class WidgetConfigActivity extends AppCompatActivity {
         this.accentSpinner.setOnItemSelectedListener(selectionListener);
         this.displaySpinner.setOnItemSelectedListener(selectionListener);
         this.percentSymbolSwitch.setOnCheckedChangeListener((button, checked) -> renderPreview());
+        this.resetTimeSpinner.setOnItemSelectedListener(selectionListener);
         this.backgroundSwitch.setOnCheckedChangeListener((button, checked) -> {
             applyBackgroundEnabled(checked);
             updateSliderVisuals();
@@ -346,7 +354,8 @@ public final class WidgetConfigActivity extends AppCompatActivity {
                 WidgetOptionCatalog.THEME_VALUES[this.themeSpinner.getSelectedItemPosition()],
                 WidgetOptionCatalog.ACCENT_VALUES[this.accentSpinner.getSelectedItemPosition()],
                 opacity,
-                WidgetOptions.RESET_HIDDEN,
+                WidgetOptionCatalog.RESET_TIME_VALUES[
+                        Math.max(0, this.resetTimeSpinner.getSelectedItemPosition())],
                 WidgetOptionCatalog.DISPLAY_VALUES[this.displaySpinner.getSelectedItemPosition()],
                 WidgetOptions.METRIC_BOTH,
                 false, false, false, false, false, false)
@@ -576,6 +585,8 @@ public final class WidgetConfigActivity extends AppCompatActivity {
                 this.accentSpinner.getSelectedItemPosition()]);
         this.displayRow.setSummary(WidgetOptionCatalog.DISPLAY_LABELS[
                 this.displaySpinner.getSelectedItemPosition()]);
+        this.resetTimeRow.setSummary(WidgetOptionCatalog.RESET_TIME_LABELS[
+                this.resetTimeSpinner.getSelectedItemPosition()]);
     }
 
     private void updateMetersHint() {

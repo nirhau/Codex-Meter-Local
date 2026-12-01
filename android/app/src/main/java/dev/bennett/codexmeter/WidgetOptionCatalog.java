@@ -27,6 +27,13 @@ final class WidgetOptionCatalog {
             WidgetOptions.METRIC_FIVE_HOUR, WidgetOptions.METRIC_WEEKLY};
     static final String[] DISPLAY_LABELS = {"Percent remaining", "Percent used"};
     static final String[] DISPLAY_VALUES = {WidgetOptions.DISPLAY_REMAINING, WidgetOptions.DISPLAY_USED};
+    static final String[] RESET_TIME_LABELS = {
+            "Fit widget size", "Countdown under 24 hours", "Countdown + weekday/date"
+    };
+    static final String[] RESET_TIME_VALUES = {
+            WidgetOptions.RESET_HIDDEN, WidgetOptions.RESET_ADAPTIVE,
+            WidgetOptions.RESET_ADAPTIVE_WEEKDAY
+    };
 
     private WidgetOptionCatalog() {
     }

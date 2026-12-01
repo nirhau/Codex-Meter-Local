@@ -56,9 +56,12 @@ public final class UsageFormat {
         if (jResetAtMillis <= 0) {
             return "Reset time unavailable";
         }
-        String strAbsolute = absolute(context, jResetAtMillis, nowMillis);
+        String strAbsolute = WidgetOptions.RESET_ADAPTIVE_WEEKDAY.equals(str)
+                ? widgetWeekdayDate(context, jResetAtMillis, true)
+                : absolute(context, jResetAtMillis, nowMillis);
         String strRelative = relative(jResetAtMillis, nowMillis);
-        if (WidgetOptions.RESET_RELATIVE.equals(str)) {
+        if (WidgetOptions.RESET_RELATIVE.equals(str)
+                || WidgetOptions.showNearbyCountdown(str, jResetAtMillis - nowMillis)) {
             return "Resets " + strRelative;
         }
         return "both".equals(str) ? "Resets " + strAbsolute + " (" + strRelative + ")" : "Resets " + strAbsolute;
@@ -109,6 +112,19 @@ public final class UsageFormat {
 
     private static boolean sameDay(Calendar calendar, Calendar calendar2) {
         return calendar.get(0) == calendar2.get(0) && calendar.get(1) == calendar2.get(1) && calendar.get(6) == calendar2.get(6);
+    }
+
+    static String widgetDateTime(Context context, long timeMillis) {
+        boolean time24 = DateFormat.is24HourFormat(context);
+        String pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(),
+                time24 ? "MMMdHm" : "MMMdhm");
+        return new SimpleDateFormat(pattern, Locale.getDefault()).format(new Date(timeMillis));
+    }
+
+    static String widgetWeekdayDate(Context context, long timeMillis, boolean includeTime) {
+        Date date = new Date(timeMillis);
+        String day = new SimpleDateFormat("EEE d/M", Locale.getDefault()).format(date);
+        return includeTime ? day + " " + DateFormat.getTimeFormat(context).format(date) : day;
     }
 
     public static String relative(long j, long j2) {

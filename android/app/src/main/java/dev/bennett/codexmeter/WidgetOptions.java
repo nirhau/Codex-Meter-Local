@@ -26,6 +26,8 @@ public final class WidgetOptions {
     public static final String METRIC_FIVE_HOUR = "five_hour";
     public static final String METRIC_WEEKLY = "weekly";
     public static final String RESET_ABSOLUTE = "absolute";
+    public static final String RESET_ADAPTIVE = "adaptive";
+    public static final String RESET_ADAPTIVE_WEEKDAY = "adaptive_weekday";
     public static final String RESET_BOTH = "both";
     public static final String RESET_HIDDEN = "hidden";
     public static final String RESET_RELATIVE = "relative";
@@ -113,7 +115,8 @@ public final class WidgetOptions {
             i = snapOpacity(i);
         }
         this.opacity = i;
-        this.resetMode = oneOf(str7, RESET_ABSOLUTE, RESET_RELATIVE, "both", RESET_HIDDEN) ? str7 : RESET_ABSOLUTE;
+        this.resetMode = oneOf(str7, RESET_ABSOLUTE, RESET_ADAPTIVE, RESET_ADAPTIVE_WEEKDAY, RESET_RELATIVE,
+                RESET_BOTH, RESET_HIDDEN) ? str7 : RESET_ABSOLUTE;
         this.displayMode = DISPLAY_USED.equals(str8) ? DISPLAY_USED : DISPLAY_REMAINING;
         this.metricMode = oneOf(str9, "both", "five_hour", "weekly") ? str9 : "both";
         this.showTitle = z;
@@ -124,6 +127,17 @@ public final class WidgetOptions {
         this.showResetAction = z6;
         this.showPercentSymbol = showPercentSymbol;
         this.visibleMeters = visibleMeters == null ? "" : visibleMeters.trim();
+    }
+
+    public static boolean showNearbyCountdown(String mode, long remainingMillis) {
+        return (RESET_ADAPTIVE.equals(mode) || RESET_ADAPTIVE_WEEKDAY.equals(mode))
+                && remainingMillis > 0
+                && remainingMillis < java.util.concurrent.TimeUnit.HOURS.toMillis(24);
+    }
+
+    static String widgetResetMode(String mode) {
+        return RESET_ADAPTIVE.equals(mode) || RESET_ADAPTIVE_WEEKDAY.equals(mode)
+                ? mode : RESET_HIDDEN;
     }
 
     public WidgetOptions withPercentSymbol(boolean show) {
