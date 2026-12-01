@@ -101,7 +101,7 @@ public final class UsageApi {
     }
 
     private static Response requestUsage(Context context, AuthTokens authTokens) throws Exception {
-        HttpsURLConnection httpsURLConnection = (HttpsURLConnection) new java.net.URL(AppConstants.USAGE_URL).openConnection();
+        HttpsURLConnection httpsURLConnection = OpenAiConnection.open("GET", AppConstants.USAGE_URL);
         long started = SystemClock.elapsedRealtime();
         DiagnosticLog.info(context, "network", "request_started",
                 "operation", "usage",

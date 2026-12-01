@@ -47,7 +47,7 @@ public final class ResetCreditApi {
     }
 
     private static Response request(Context context, AuthTokens authTokens) throws Exception {
-        HttpsURLConnection connection = (HttpsURLConnection) new java.net.URL(AppConstants.RESET_CREDITS_URL).openConnection();
+        HttpsURLConnection connection = OpenAiConnection.open("GET", AppConstants.RESET_CREDITS_URL);
         try {
             UsageApi.applyHeaders(connection, authTokens);
             int status = connection.getResponseCode();

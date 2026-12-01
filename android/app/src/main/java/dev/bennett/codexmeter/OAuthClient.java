@@ -122,8 +122,7 @@ public final class OAuthClient {
 
     private static String post(Context context, String operation, String str, String str2,
             byte[] bArr) throws Exception {
-        HttpsURLConnection httpsURLConnection = (HttpsURLConnection) new java.net.URL(str).openConnection();
-        httpsURLConnection.setRequestMethod("POST");
+        HttpsURLConnection httpsURLConnection = OpenAiConnection.open("POST", str);
         long started = SystemClock.elapsedRealtime();
         DiagnosticLog.info(context, "network", "request_started",
                 "operation", operation,
