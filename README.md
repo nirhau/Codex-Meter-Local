@@ -56,6 +56,22 @@ first. The APK lands under **android/dist/** and uses your local signing key.
 See [Android build instructions](android/README.md) for Windows and update
 compatibility.
 
+## Upstream review
+
+The **Upstream review** workflow runs daily at 09:17 Israel time. It checks
+upstream's latest stable release and compares `main` with the last reviewed
+baseline. It flags changes to Android home widgets, Codex usage and credits,
+sign-in, app permissions and dependencies, with links in the run summary.
+Runs with no relevant changes or a previously reported set leave the summary
+empty. The filter is a starting point for manual review.
+
+Use **Actions → Upstream review → Run workflow** to run the same check on
+demand. Select `alpha` to see relevant development changes since its common
+ancestor with upstream `main`. After reviewing `main`, update
+[`upstream-review-baseline.json`](.github/upstream-review-baseline.json) to the
+reviewed commit and stable tag. Review results stay in Actions. The workflow
+has read-only repository permissions and leaves branch contents untouched.
+
 ## License
 
 [MIT](LICENSE). Upstream copyright and attribution are retained. Build

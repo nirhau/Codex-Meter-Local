@@ -1,0 +1,50 @@
+name: Upstream review
+
+on:
+  schedule:
+    - cron: '17 9 * * *'
+      timezone: Asia/Jerusalem
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Branch to review
+        type: choice
+        options: [main, alpha]
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upstream-review-${{ inputs.channel || 'main' }}
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check upstream
+        id: review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_CHANNEL: ${{ inputs.channel || 'main' }}
+        run: node .github/scripts/upstream-review.cjs
+      - name: Check whether the same changes were reported
+        id: previous
+        if: steps.review.outputs.has_changes == 'true' && steps.review.outputs.channel == 'main'
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/upstream-review-seen
+          key: upstream-review-v1-${{ steps.review.outputs.fingerprint }}
+      - name: Publish review summary
+        if: steps.review.outputs.has_changes == 'true' && steps.previous.outputs.cache-hit != 'true'
+        run: cat "$RUNNER_TEMP/upstream-review.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Remember this report
+        if: steps.review.outputs.has_changes == 'true' && steps.review.outputs.channel == 'main' && steps.previous.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/upstream-review-seen
+          key: upstream-review-v1-${{ steps.review.outputs.fingerprint }}
