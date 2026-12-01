@@ -24,6 +24,12 @@ android/local.properties
 local.properties
 .gradle/
 .local-signing/
+android/vendor/m2/
+*.apk
+*.aab
+*.p12
+*.jks
+*.keystore
 dist/
 out/
 

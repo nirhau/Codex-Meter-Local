@@ -1,0 +1,34 @@
+name: Android checks
+
+on:
+  push:
+    branches: [codex-meter-local]
+  pull_request:
+    branches: [codex-meter-local]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Add Android SDK packages
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Restore the upstream build cache
+        run: git archive b36c70e6948b241c6f760fca2ce927a907e00f7a android/vendor/m2 | tar -xf -
+      - name: Test, lint and compile
+        run: |
+          ./run-tests.sh
+          ./lint.sh
+          ./android/gradlew -p android --console=plain :app:assembleDebug
