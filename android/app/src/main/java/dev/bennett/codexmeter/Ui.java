@@ -216,12 +216,13 @@ public final class Ui {
     }
 
     public static int accent(Context context, boolean z) {
-        int oneUi = oneUiAccent(z);
-        if (AppPreferences.isMaterialYouEnabled(context)) {
-            // Material You system accents; fall back to One UI blues when unavailable.
-            return systemColor(context, z ? "system_accent1_200" : "system_accent1_600", oneUi);
-        }
-        return oneUi;
+        return AppPreferences.isMaterialYouEnabled(context)
+                ? materialYouAccent(context, z) : oneUiAccent(z);
+    }
+
+    static int materialYouAccent(Context context, boolean dark) {
+        return systemColor(context, dark ? "system_accent1_200" : "system_accent1_600",
+                oneUiAccent(dark));
     }
 
     public static int desaturatedAccent(Context context, boolean dark) {

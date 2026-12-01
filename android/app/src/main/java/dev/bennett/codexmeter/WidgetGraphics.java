@@ -138,6 +138,9 @@ public final class WidgetGraphics {
     }
 
     public static int accentColor(Context context, String str, boolean z) {
+        if (WidgetOptions.ACCENT_MATERIAL_YOU.equals(str)) {
+            return Ui.materialYouAccent(context, z);
+        }
         if (WidgetOptions.ACCENT_APP.equals(str)) {
             return Ui.accent(context, z);
         }

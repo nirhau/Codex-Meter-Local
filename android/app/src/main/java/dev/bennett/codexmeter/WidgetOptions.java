@@ -3,6 +3,7 @@ package dev.bennett.codexmeter;
 /* JADX INFO: loaded from: classes.dex */
 public final class WidgetOptions {
     public static final String ACCENT_APP = "app";
+    public static final String ACCENT_MATERIAL_YOU = "material_you";
     public static final String ACCENT_AMBER = "amber";
     public static final String ACCENT_BLUE = "blue";
     public static final String ACCENT_CYAN = "cyan";
@@ -238,7 +239,7 @@ public final class WidgetOptions {
     }
 
     private static boolean validAccent(String str) {
-        return oneOf(str, ACCENT_APP, ACCENT_MINT, ACCENT_BLUE, ACCENT_AMBER,
+        return oneOf(str, ACCENT_APP, ACCENT_MATERIAL_YOU, ACCENT_MINT, ACCENT_BLUE, ACCENT_AMBER,
                 ACCENT_VIOLET, ACCENT_ROSE, ACCENT_CYAN, ACCENT_LIME, ACCENT_MONO);
     }
 
